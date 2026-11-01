@@ -44,6 +44,8 @@ const ICONS = {
   data: '<ellipse cx="24" cy="11" rx="13" ry="4"/><path d="M11 11v26c0 2 6 4 13 4s13-2 13-4V11"/><path d="M11 20c0 2 6 4 13 4s13-2 13-4M11 29c0 2 6 4 13 4s13-2 13-4"/>',
   people: '<circle cx="17" cy="16" r="5"/><circle cx="32" cy="18" r="4"/><path d="M7 38c0-6 4-11 10-11s10 5 10 11"/><path d="M27 29c2-2 3-3 5-3 5 0 8 4 8 10"/>',
   key: '<circle cx="15" cy="24" r="7"/><path d="M22 24h19M35 24v6M40 24v4"/><circle cx="15" cy="24" r="2"/>',
+  doc: '<path d="M12 6h17l7 7v29H12z"/><path d="M29 6v7h7"/><path d="M17 20h14M17 26h14M17 32h9"/><path d="M28 36l3 3 6-7"/>',
+  chart: '<path d="M8 40h32"/><rect x="11" y="24" width="6" height="16"/><rect x="21" y="16" width="6" height="24"/><rect x="31" y="9" width="6" height="31"/><path d="M10 10h8M10 14h5"/>',
   gear: '<circle cx="24" cy="24" r="6"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M11 37l4-4M33 15l4-4"/><circle cx="24" cy="24" r="12"/>',
 };
 const icon = (k) => `<svg class="sheet-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${ICONS[k].replace(/\/>/g, ' pathLength="1"/>')}</svg>`;
@@ -389,9 +391,25 @@ const qgrid = (list) => `<ol class="qgrid" role="list">${list.map((q, k) => qcar
 // ---------- Pages ----------
 const pages = [];
 
+// Every case study needs its share image, or LinkedIn and others pick a random picture from the page (run: npm run og).
+for (const w of work) if (!existsSync(join(dirname(fileURLToPath(import.meta.url)), 'static', 'og', `${w.slug}.png`))) throw new Error(`missing share image static/og/${w.slug}.png: run npm run og`);
+// Grids must close in full rows: the ledger runs 2 and 4 across, the capability sheets 3 across (wide sheets span the row).
+const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+if (proof.length % 4) throw new Error(`proof ledger has ${proof.length} items; it needs a multiple of 4 for full rows`);
+if (builds.filter((b) => !b.wide).length % 3) throw new Error(`capability sheets: ${builds.filter((b) => !b.wide).length} regular items; it needs a multiple of 3 for full rows`);
+
+const FILM = 'f_RU2P1kWAM'; // unlisted YouTube upload of deliverables/video/final/Adrian-Capraru-Website.mp4
+const play = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg>';
+const filmSec = `<section class="film-sec" aria-labelledby="film-h"><div class="wrap film-grid">
+<header class="sec-head">${label('', 'Film, 56 seconds')}<h2 id="film-h" data-reveal>Adrian in 56 seconds</h2><p data-reveal>Six AI systems in production, a private AI over 12,000 documents, a factory grown from 5 to 200+ 3D printers, and the controls that keep AI safe inside a regulated business.</p></header>
+<div class="film" data-yt="${FILM}" data-reveal><a class="film-play" href="https://youtu.be/${FILM}" aria-label="Play the 56-second introduction film (YouTube)">
+<img src="/img/intro-poster-1280.webp" srcset="/img/intro-poster-640.webp 640w, /img/intro-poster-1280.webp 1280w" sizes="(min-width: 64rem) 58vw, 100vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+<span class="film-btn">${play}</span><span class="film-meta mono"><span>Play</span><span>0:56</span></span></a></div>
+</div></section>`;
+
 // Home
 const ledger = `<section class="ledger-sec" aria-labelledby="ledger-h"><div class="wrap">
-<h2 id="ledger-h" class="label mono"><span>01</span><i></i><span>Four numbers, and where each one comes from</span></h2>
+<h2 id="ledger-h" class="label mono"><span>01</span><i></i><span>${WORDS[proof.length]} numbers, and where each one comes from</span></h2>
 <ol class="ledger" role="list">${proof.map((r, i) => `<li data-reveal style="--d:${i * 80}ms">
 <span class="ledger-no mono" aria-hidden="true">${pad(i + 1)}</span>
 <span class="fig num"${count(r.fig)}>${esc(r.fig)}</span>
@@ -474,6 +492,7 @@ pages.push({
 </div>
 <div class="wrap hero-foot mono hero-fade" style="--d:1s" aria-hidden="true"><span>Sheet 01</span><span class="scroll-cue"><i></i>Scroll</span><span>EET, Romania</span></div>
 </section>
+${filmSec}
 ${ledger}
 ${marquee}
 ${sec({ id: 'build-h', n: '03', tag: 'Capabilities', h: 'What Adrian builds', intro: 'The full stack of what buyers ask for now and through 2030, from the first AI service line to the team that runs it. One standard on every sheet: it runs in production, survives an audit and matches the numbers the business already trusts.', inner: `<p class="sheet-legend mono"><span class="sheet-when is-now">Asked now</span> in today\'s best-paid AI roles <span class="sheet-when is-rising">Rising to 2030</span> where demand and budgets grow next</p><ol class="sheets" role="list">${builds.map(sheet).join('')}</ol>` })}

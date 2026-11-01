@@ -391,3 +391,16 @@
 
   if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => ST.refresh());
 })();
+
+// Intro film: swap the poster for the privacy-mode YouTube player on click (no YouTube requests before that)
+document.querySelectorAll('.film[data-yt]').forEach((f) => {
+  f.querySelector('.film-play')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const i = document.createElement('iframe');
+    i.src = `https://www.youtube-nocookie.com/embed/${f.dataset.yt}?autoplay=1&rel=0&playsinline=1`;
+    i.title = 'Adrian Capraru, 56-second introduction';
+    i.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    i.allowFullscreen = true;
+    f.replaceChildren(i);
+  });
+});

@@ -25,6 +25,9 @@ export const proof = [
   { fig: '10 days', what: 'An Irish accountancy firm\'s 20-module client platform, first commit to live production, inside an AI service line Adrian built from zero.', src: 'Build log, 23 Sep to 3 Oct 2026', href: '/work/accountancy-saas-live-in-10-days/' },
   { fig: 'Mar 2024', what: 'EU crowdfunding (ECSP) licence for the platform Adrian ran as COO, with him as lead on the authorisation and audit.', src: 'ASF register: Romania\'s 4th ECSP licence', href: '/work/eu-crowdfunding-licence-asf-authorisation/' },
   { fig: '32+', what: 'Countries with clients and customers, on four continents. Factory buyers in 26 of the 27 EU member states.', src: 'Order ledger and client contracts', href: '/about/' },
+  { fig: '99.8%', what: 'Field accuracy of the AI bills reader inside the accountancy platform: two EU-hosted models cross-check every field, VAT numbers verified, posted to Xero for under one cent a document.', src: 'Test run: 428 of 429 fields on a 64-file synthetic corpus, Oct 2026', href: '/work/accountancy-saas-live-in-10-days/' },
+  { fig: '107/107', what: 'A tour operator\'s Xero prepayment journals, drafted by arrival month for the bookkeeper to approve, matched the bookkeeper\'s own manual entries before go-live.', src: 'Comparison set against the bookkeeper\'s journals', href: '/work/xero-prepayment-journals-automation/' },
+  { fig: '5 hotels', what: 'Daily revenue reporting for a hotel group, six reports a day for about 388 rooms, matched to the accounting team\'s own figures cell by cell.', src: 'Reconciliation, 27 to 29 March 2026', href: '/work/hotel-group-daily-revenue-reporting/' },
 ];
 
 // Capability sheets, ordered by research/09a (asked in 2026 postings) and 09b (demand 2027-2031).
@@ -43,6 +46,13 @@ export const builds = [
     p: 'Bills read and posted to Xero, deal-to-invoice-to-payment across three legal entities and four currencies, month-end journals matched 107 of 107 against the bookkeeper. Every write carries an approval, an audit trail and an idempotency key.',
     proof: 'About 52 invoices a month under signed approvals, live since April 2026',
     keep: 'Live workflows in your ledger, with approvals and a runbook',
+  },
+  {
+    icon: 'doc', when: 'now',
+    h: 'Document AI that reads the paperwork',
+    p: 'Bills, receipts and supplier invoices read by two EU-hosted models that cross-check every field, with a third model as an optional fallback. VAT numbers are verified against VIES, entries post to Xero and SEPA payment files come out ready for the bank, so a paid capture subscription is no longer needed.',
+    proof: '99.8% field accuracy (428 of 429) on a 64-file synthetic test corpus, under one cent per document',
+    keep: 'A document reader you own, instead of a per-seat capture tool',
   },
   {
     icon: 'shield', when: 'rising',
@@ -85,6 +95,13 @@ export const builds = [
     p: 'An agent is only as good as the records under it. Client lists rebuilt, ledgers reconciled against the books the business already trusts and duplicates made impossible, before any agent is allowed to act on them.',
     proof: '587 clients rebuilt in 3,172 writes with 0 failures; a Xero audit joined 749 invoices and surfaced 391 unbilled clients',
     keep: 'Clean, reconciled data the next system can build on',
+  },
+  {
+    icon: 'chart', when: 'now',
+    h: 'Reporting finance can sign off',
+    p: 'Daily and month-end reports built from the systems a business already runs, property management, point of sale, Exact Online and Xero, and matched to the accountants\' own figures before anyone relies on them. A missing document raises an alert instead of leaving a silent gap.',
+    proof: '5 of 5 hotels matched to the accounting team cell by cell; six reports a day for about 388 rooms',
+    keep: 'Reports your finance team trusts, and the pipeline that builds them',
   },
   {
     icon: 'people', when: 'now',
