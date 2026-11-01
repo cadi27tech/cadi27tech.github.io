@@ -13,6 +13,8 @@ const UPDATED = resume.meta.lastModified;
 const HAS_PDF = existsSync(join(SRC, 'static', 'cv.pdf'));
 const ver = (f) => createHash('md5').update(readFileSync(join(SRC, 'assets', f))).digest('hex').slice(0, 8);
 const V = { css: ver('site.css'), js: ver('js/main.js') };
+// share images carry a content hash so LinkedIn and others refetch them when they change
+const ogVer = (name) => createHash('sha1').update(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'static', 'og', `${name}.png`))).digest('hex').slice(0, 8);
 
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
@@ -140,7 +142,7 @@ function page({ path, title, description, body, og = 'default', jsonld = [], cur
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${abs(path)}">
-<meta property="og:image" content="${abs(`/og/${og}.png`)}">
+<meta property="og:image" content="${abs(`/og/${og}.png?v=${ogVer(og)}`)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
