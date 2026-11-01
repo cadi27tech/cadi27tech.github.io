@@ -51,7 +51,7 @@ const sheet = (b, i) => `<li data-reveal${b.wide ? ' class="wide"' : ''}><div cl
 
 // Monogram: the A is a drafting compass, the C the arc it has just drawn; the dashed gap is the part still on the drawing board,
 // the orange dot the pencil tip where it goes live. Same geometry as static/favicon.svg.
-const MARK = '<svg class="mark-glyph" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="m-arc" d="M36.7 12.3A18 18 0 1 0 36.7 37.7" pathLength="1"/><path class="m-draft" d="M36.7 12.3A18 18 0 0 1 36.7 37.7"/><circle cx="24" cy="12" r="2.5"/><path d="M24 9.5V3.5M22.9 14.2L11.3 37.7M25.1 14.2L36.7 37.7M15.6 29h16.8"/><circle class="m-tip" cx="36.7" cy="37.7" r="2.4"/></svg>';
+const MARK = '<svg class="mark-glyph" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="m-arc" d="M36.7 12.3A18 18 0 1 0 36.7 37.7" pathLength="1"/><path class="m-draft" d="M38.7 14.7A18 18 0 0 1 38.7 35.3"/><circle cx="24" cy="12" r="2.5"/><path d="M24 9.5V3.5M22.9 14.2L11.3 37.7M25.1 14.2L36.7 37.7M15.6 29h16.8"/><circle class="m-tip" cx="36.7" cy="37.7" r="2.4"/></svg>';
 
 // Pixel wordmark: a 5x7 dot-matrix face, one <rect> per pixel. Pixels print in a scattered order on load (--d),
 // and on hover a signal scan sweeps letter by letter (--l). Only the letters of the name are drawn.
