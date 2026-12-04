@@ -7,6 +7,8 @@
     "serve": "node src/build.mjs && node scripts/serve.mjs",
     "og": "node scripts/og.mjs",
     "qa": "node src/build.mjs && node scripts/qa.mjs",
+    "heatmap-bg": "node scripts/heatmap-bg.mjs",
+    "e2e": "node scripts/e2e-analytics.mjs",
     "vendor": "node -e \"for (const [s, d] of [['gsap/dist/gsap.min.js', 'gsap.min.js'], ['gsap/dist/ScrollTrigger.min.js', 'ScrollTrigger.min.js'], ['lenis/dist/lenis.min.js', 'lenis.min.js']]) require('fs').copyFileSync('node_modules/' + s, 'src/assets/vendor/' + d)\""
   },
   "devDependencies": {

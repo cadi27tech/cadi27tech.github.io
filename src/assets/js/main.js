@@ -303,14 +303,16 @@
     ST.create({ trigger: el, start: 'top 92%', once: true, onEnter: () => G.to(c.o, { v: c.target, duration: 1.8, delay, ease: 'expo.out', onUpdate: c.draw }) });
   });
 
-  // Reveals (opacity only, never visibility, so keyboard focus still reaches everything)
+  // Reveals (opacity only, never visibility, so keyboard focus still reaches everything).
+  // Landing pages run the brief's tighter timing: .8s on the same expo-out reveal curve, 24px of travel.
+  const landingPage = root.classList.contains('is-landing');
   $$('[data-reveal]').forEach((el) => {
     const delay = (parseFloat(el.style.getPropertyValue('--d')) || 0) / 1000;
     // CSS hover transitions on transform would fight the tween, so they are parked until it finishes.
     el.style.transition = 'none';
-    G.from(el, { y: 36, opacity: 0, duration: 1.1, delay, ease: 'expo.out', clearProps: 'transform,opacity', onComplete: () => { el.style.transition = ''; }, scrollTrigger: { trigger: el, start: 'top 90%', once: true, onEnter: () => el.classList.add('is-in') } });
+    G.from(el, { y: landingPage ? 24 : 36, opacity: 0, duration: landingPage ? 0.8 : 1.1, delay, ease: 'expo.out', clearProps: 'transform,opacity', onComplete: () => { el.style.transition = ''; }, scrollTrigger: { trigger: el, start: 'top 90%', once: true, onEnter: () => el.classList.add('is-in') } });
   });
-  $$('.label i').forEach((i) => G.from(i, { scaleX: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: i, start: 'top 92%', once: true } }));
+  $$('.label i').forEach((i) => G.from(i, { scaleX: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: i, start: landingPage ? 'top bottom' : 'top 92%', once: true } }));
 
   // Hero copy drifts up and dims as the page scrolls away from it.
   const heroCopy = $('.hero-copy');

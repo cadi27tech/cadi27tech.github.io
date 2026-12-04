@@ -1,0 +1,842 @@
+/* /automation: the ad landing page. Loaded on that page only, on top of site.css (tokens there, extended here).
+   Direction (unslop): product = one task automated free for owner-led teams of 5 to 80, by an operator who automated a factory,
+   to a regulated company's standard. Character = exact, accountable, unhurried. World = the drawing set and the factory work
+   order: job tickets, run logs, a bill of materials. Moments = the rendered hero plate with a job ticket synced to it; the
+   running-cost bill of materials and its total. Signature = the run log line (time, step, who acted), only in the hero ticket
+   and the audit log.
+   Motion (brief s. 6, engineered precision): pose-to-pose, no bounce. Moves cubic-bezier(.65,0,.35,1), reveals
+   cubic-bezier(.16,1,.3,1); UI 300 to 600ms, scene moves .6 to .9s. Reduced motion: final state, no loops. ASCII hyphen only. */
+
+:root {
+  --ease-move: cubic-bezier(.65, 0, .35, 1);
+  --ease-reveal: cubic-bezier(.16, 1, .3, 1);
+  --t-ui: .4s;
+  --t-scene: .8s;
+  --err: #FFB4A6;      /* 10.9:1 on --ink, 10.2:1 on --ink-2 */
+  --err-line: #E0705F;
+  --hint: #8D9CB2;     /* 7.0:1 on --ink */
+}
+
+/* ---------- Landing header: the mark and one CTA ---------- */
+:root.is-landing { --head: 4.25rem; }
+.is-landing .site-head .wrap { flex-wrap: nowrap; }
+.head-cta { min-height: 2.75rem; padding: 0 1.1rem; font-size: .68rem; gap: .6rem; }
+.head-cta .arr { width: .95rem; height: .95rem; }
+.hc-s { display: none; }
+@media (max-width: 30rem) {
+  .is-landing .mark-name { display: none; }
+  .hc-l { display: none; }
+  .hc-s { display: inline; }
+}
+
+/* ---------- Hero: copy left, the rendered plate (bleeding to the right edge) with the job ticket over its lower edge ---------- */
+.au-hero { padding-block: clamp(2rem, 1rem + 4vw, 4.5rem) clamp(3rem, 2rem + 3vw, 5rem); }
+.au-hero-grid { display: grid; gap: 3rem; align-items: center; }
+@media (min-width: 64rem) {
+  .au-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2.5rem, 5vw, 6rem); min-height: calc(100svh - var(--head) - 8rem); }
+}
+.au-eyebrow { display: flex; align-items: center; gap: .7rem; color: var(--paper-2); margin: 0 0 1.5rem; }
+.au-hero h1 { font-size: clamp(2.7rem, 1.2rem + 4.8vw, 6rem); line-height: .98; letter-spacing: -.03em; font-weight: 320; max-width: 11.5ch; }
+.au-hero .lede { margin-top: 1.75rem; max-width: 46ch; }
+.au-hero .ctas { align-items: center; gap: 1rem 1.75rem; margin-top: 2.25rem; }
+.au-cond-link { color: var(--paper-2); font-size: .98rem; }
+.au-micro { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1.75rem; color: var(--paper-2); font-size: .92rem; }
+.au-micro li { display: inline-flex; align-items: center; gap: .5rem; }
+.au-micro .tick { width: .9rem; height: .9rem; }
+
+.au-plate { position: relative; margin: 0; }
+/* Phones and tablets: the plate runs edge to edge under the CTA; the ticket rises over its lower edge */
+@media (max-width: 63.99rem) { .au-plate { margin-inline: calc(-1 * var(--gutter)); } }
+.au-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--ink);
+  /* Vignette: the render's navy ground dissolves into the page ink on every edge, so it reads as a plate, not a video box */
+  --fx: 9%; --fy: 13%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fx), #000 calc(100% - var(--fx)), transparent), linear-gradient(180deg, transparent, #000 var(--fy), #000 calc(100% - var(--fy)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fx), #000 calc(100% - var(--fx)), transparent), linear-gradient(180deg, transparent, #000 var(--fy), #000 calc(100% - var(--fy)), transparent);
+  mask-composite: intersect; }
+@media (min-width: 64rem) { .au-media { --fx: 11%; --fy: 12%; } }
+.au-pic, .au-img, .au-video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.au-img, .au-video { object-fit: cover; }
+.au-pic { display: block; }
+.au-video { opacity: 0; transition: opacity .5s var(--ease-reveal); }
+.au-media.is-playing .au-video { opacity: 1; }
+.au-media.is-still .au-video { display: none; }
+.au-plate figcaption { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; padding-inline: var(--gutter); color: var(--paper-2); font-size: .64rem; }
+.au-pause { min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--line-2); background: transparent; color: var(--paper); font: 500 .62rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: color var(--t-ui), border-color var(--t-ui), background-color var(--t-ui); }
+.au-pause:hover, .au-pause:focus-visible { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.au-pause[hidden] { display: none; }
+
+/* The job ticket: an example run, drawn as a factory work order */
+.au-ticket { position: relative; z-index: 2; width: calc(100% - 2 * var(--gutter)); max-width: 26rem; margin: -2.75rem var(--gutter) 0; padding: 1rem 1.1rem .9rem; background: var(--ink-2); border: 1px solid var(--line-2); box-shadow: 0 20px 44px rgba(0, 0, 0, .5); }
+.au-ticket::before { content: ''; position: absolute; left: -1px; top: -1px; width: .75rem; height: .75rem; border-top: 1px solid var(--draft); border-left: 1px solid var(--draft); }
+/* Desktop: the plate fills the right column and bleeds to the page edge; the ticket hangs over its lower-left edge,
+   reaching back toward the copy, and the caption sits beside the ticket */
+@media (min-width: 64rem) {
+  .au-plate { display: grid; grid-template-columns: 21rem minmax(0, 1fr); margin-right: calc(-1 * var(--gutter)); }
+  .au-media { grid-column: 1 / -1; }
+  .au-ticket { grid-column: 1; width: auto; max-width: none; margin: -6rem 0 0 -2.5rem; padding: .9rem 1rem .8rem; }
+  .au-plate figcaption { grid-column: 2; align-self: start; flex-direction: column; align-items: flex-end; gap: .75rem; margin: 0; padding: 1rem var(--gutter) 0 1.5rem; text-align: right; }
+}
+.au-tk-top { display: flex; justify-content: space-between; color: var(--draft); font-size: .6rem; margin: 0 0 .4rem; max-width: none; }
+.au-tk-name { font-family: var(--serif); font-size: 1.3rem; line-height: 1.15; margin: 0 0 .75rem; color: var(--paper); }
+.au-tk-steps { list-style: none; border-top: 1px solid var(--line); }
+.au-tk-steps li { display: grid; grid-template-columns: .75rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--line); font-size: .86rem; line-height: 1.3; color: var(--paper-2); transition: color var(--t-ui) var(--ease-move); }
+.au-tk-dot { width: .5rem; height: .5rem; border: 1px solid var(--line-2); transform: rotate(45deg); transition: background-color var(--t-ui) var(--ease-move), border-color var(--t-ui) var(--ease-move), box-shadow var(--t-ui) var(--ease-move); }
+.au-tk-k { display: block; margin-top: .2rem; font-size: .54rem; letter-spacing: .1em; color: var(--paper-2); }
+.au-tk-t { font-size: .58rem; letter-spacing: .05em; color: var(--paper-2); transition: opacity var(--t-ui) var(--ease-move); }
+.au-tk-steps li.is-done { color: var(--paper); }
+.au-tk-steps li.is-done .au-tk-dot { background: var(--draft); border-color: var(--draft); }
+.au-tk-steps li.is-gate.is-done .au-tk-dot { background: var(--signal); border-color: var(--signal); }
+.au-tk-steps li:not(.is-done) .au-tk-t { opacity: 0; }
+.au-tk-steps li.is-active { color: var(--paper); }
+.au-tk-steps li.is-active .au-tk-dot { border-color: var(--signal); box-shadow: 0 0 0 3px rgba(255, 138, 42, .18); }
+.au-tk-steps li.is-gate.is-active .au-tk-k { color: var(--signal); }
+.au-tk-foot { display: flex; justify-content: space-between; gap: .75rem; margin: .7rem 0 0; color: var(--paper-2); font-size: .56rem; max-width: none; }
+.au-tk-state { color: var(--draft); }
+.au-ticket.is-reset .au-tk-steps { opacity: 0; }
+.au-tk-steps { transition: opacity .4s var(--ease-move); }
+
+/* ---------- 01 Proof strip ---------- */
+.au-proof { padding-block: clamp(3rem, 2rem + 3vw, 5rem); border-top: 1px solid var(--line); }
+.au-ledger { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+@media (min-width: 64rem) { .au-ledger { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.au-ledger li { display: flex; flex-direction: column; gap: .8rem; padding: 1.5rem 1rem 1.5rem 0; border-bottom: 1px solid var(--line); }
+.au-ledger li:nth-child(even) { padding-left: 1rem; border-left: 1px solid var(--line); }
+.au-ledger li[hidden] { display: none; }
+@media (min-width: 64rem) { .au-ledger li { padding: 2rem 1.75rem; } .au-ledger li:first-child { padding-left: 0; } .au-ledger li + li { border-left: 1px solid var(--line); } }
+.au-ledger .fig { font-size: clamp(2.5rem, 1.7rem + 3vw, 4.4rem); line-height: .95; white-space: nowrap; color: var(--paper); }
+.au-ledger-l { color: var(--paper-2); font-size: .95rem; line-height: 1.5; }
+.au-proof-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem 3rem; margin: 1.75rem 0 0; max-width: none; }
+.au-proof-coo { font-family: var(--serif); font-size: clamp(1.2rem, 1rem + .6vw, 1.5rem); line-height: 1.3; color: var(--paper); max-width: 42ch; }
+.au-src { display: flex; align-items: flex-start; gap: .5rem; color: var(--paper-2); font-size: .62rem; max-width: 46ch; }
+
+/* ---------- Section rhythm on this page ---------- */
+.au-sec { padding-block: clamp(4.5rem, 3rem + 5vw, 8.5rem); scroll-margin-top: var(--head); }
+.au-sec .sec-head h2 { max-width: 20ch; }
+
+/* ---------- 02 How the free fix works ---------- */
+.au-steps { list-style: none; display: grid; }
+@media (min-width: 64rem) { .au-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-steps li { position: relative; padding: 1.75rem 0 2.25rem; border-top: 1px solid var(--line-2); }
+.au-steps li::before { content: ''; position: absolute; left: 0; top: -1px; width: 100%; height: 1px; background: var(--draft); transform-origin: 0 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .au-steps li::before { transform: scaleX(0); transition: transform var(--t-scene) var(--ease-move) .15s; }
+  .js .au-steps li.is-in::before { transform: scaleX(1); }
+}
+@media (min-width: 64rem) { .au-steps li { padding: 2rem 2.5rem .5rem 0; } .au-steps li + li { padding-left: 2.5rem; border-left: 1px solid var(--line); } }
+.au-step-n { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 1.75rem; color: var(--draft); font-size: .64rem; max-width: none; }
+.au-step-n span:last-child { color: var(--paper-2); }
+.au-steps h3 { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); margin-bottom: .9rem; }
+.au-steps p:not(.au-step-n) { color: var(--paper-2); margin: 0; }
+
+.au-cond { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); border: 1px solid var(--line-2); background: var(--ink-2); scroll-margin-top: calc(var(--head) + 1.5rem); }
+.au-cond-h { font-size: 1.35rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line-2); }
+.au-cond dl { display: grid; gap: 1px; margin: 0; background: var(--line); }
+@media (min-width: 48rem) { .au-cond dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .au-cond dl { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-cond dl > div { padding: 1rem 1.25rem 1.1rem; background: var(--ink-2); }
+.au-cond dt { color: var(--draft); font-size: .6rem; }
+.au-cond dd { margin: .4rem 0 0; color: var(--paper); font-size: .98rem; line-height: 1.45; }
+
+/* ---------- 03 Five tasks: a drawing register, before and after ---------- */
+.au-ai { display: flex; align-items: center; gap: .8rem; margin: 0 0 2rem; padding: .9rem 1.1rem; border: 1px solid var(--line-2); background: var(--draft-a); color: var(--paper); font-size: 1rem; line-height: 1.5; max-width: 62rem; }
+.au-reg { list-style: none; border-top: 1px solid var(--line-2); }
+.au-row { display: grid; gap: 1.1rem 3rem; padding: 2rem 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 64rem) { .au-row { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); padding: 2.25rem 0; } .au-row-proof { grid-column: 2; } }
+.au-row-h { display: flex; align-items: baseline; gap: 1rem; }
+@media (min-width: 64rem) { .au-row-h { flex-direction: column; gap: .6rem; } }
+.au-no { color: var(--draft); font-size: .64rem; white-space: nowrap; }
+.au-row h3 { font-size: clamp(1.5rem, 1.25rem + .9vw, 2rem); }
+.au-ba { display: grid; gap: .75rem; }
+@media (min-width: 48rem) { .au-ba { grid-template-columns: minmax(0, 1fr) 2.25rem minmax(0, 1fr); gap: 1.5rem; align-items: start; } }
+.au-before, .au-after { margin: 0; font-size: 1rem; line-height: 1.55; }
+.au-before { color: var(--paper-2); }
+.au-after { color: var(--paper); }
+.au-ba .mono { display: block; font-size: .58rem; margin-bottom: .45rem; color: var(--paper-2); }
+.au-after .mono { color: var(--draft); }
+.au-to { color: var(--draft); line-height: 0; }
+.au-to .arr { width: 1.3rem; height: 1.3rem; }
+@media (min-width: 48rem) { .au-to { padding-top: 1.45rem; } }
+@media (max-width: 47.99rem) { .au-to .arr { transform: rotate(90deg); } }
+.au-row-proof { display: flex; align-items: flex-start; gap: .6rem; margin: .25rem 0 0; padding-top: .9rem; border-top: 1px dashed var(--line-2); color: var(--paper-2); font-size: .88rem; line-height: 1.5; max-width: none; }
+.au-row-proof .tick { width: .9rem; height: .9rem; margin-top: .2rem; }
+
+/* ---------- 04 Built to be audited: the controls and the run log ---------- */
+.au-audit { display: grid; gap: 2.5rem; }
+@media (min-width: 64rem) { .au-audit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; align-items: start; } }
+.au-log { margin: 0; border: 1px solid var(--line-2); background-color: var(--prussian-deep);
+  background-image: linear-gradient(rgba(156, 195, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(156, 195, 255, .06) 1px, transparent 1px);
+  background-size: 32px 32px; }
+@media (min-width: 64rem) { .au-log { position: sticky; top: calc(var(--head) + 2rem); } }
+.au-log figcaption { display: flex; justify-content: space-between; gap: 1rem; padding: .85rem 1.1rem; border-bottom: 1px solid var(--line-2); color: var(--draft); font-size: .6rem; }
+.au-log ol { list-style: none; padding: .4rem 0; }
+.au-log li { display: grid; grid-template-columns: 4.4rem 4rem minmax(0, 1fr); gap: .75rem; align-items: baseline; padding: .75rem 1.1rem; border-bottom: 1px dashed rgba(156, 195, 255, .14); }
+.au-log li:last-child { border-bottom: 0; }
+.au-log-t { color: var(--paper-2); font-size: .6rem; letter-spacing: .05em; }
+.au-log-k { color: var(--draft); font-size: .6rem; }
+.au-log-l { color: var(--paper); font-size: .94rem; line-height: 1.4; }
+.au-log li.is-hold .au-log-k { color: var(--paper); }
+.au-log li.is-approve .au-log-k, .au-log li.is-done .au-log-k { color: var(--signal); }
+@media (max-width: 30rem) { .au-log li { grid-template-columns: auto minmax(0, 1fr); row-gap: .3rem; column-gap: .9rem; padding-block: .65rem; } .au-log-l { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .au-log.is-armed li { opacity: 0; transform: translateY(6px); }
+  .au-log.is-run li { opacity: 1; transform: none; transition: opacity .45s var(--ease-move) calc(var(--i) * 260ms), transform .45s var(--ease-move) calc(var(--i) * 260ms); }
+}
+.au-stakes { margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); max-width: 62rem; }
+
+/* ---------- 05 Running cost: a bill of materials ---------- */
+.au-bom-wrap { border: 1px solid var(--line-2); background: var(--ink-2); }
+.au-bom { width: 100%; border-collapse: collapse; }
+.au-bom caption { text-align: left; padding: .9rem 1.25rem; color: var(--draft); font: 500 .62rem/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; border-bottom: 1px solid var(--line-2); }
+.au-bom thead th { font: 500 .6rem/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--paper-2); text-align: left; padding: .8rem 1.25rem; border-bottom: 1px solid var(--line); }
+.au-bom tbody th, .au-bom tbody td { padding: 1.15rem 1.25rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.au-bom tbody th { font-weight: 500; color: var(--paper); width: 30%; }
+.au-bom tbody td { color: var(--paper-2); }
+.au-bom-p { font-family: var(--serif); font-size: 1.3rem; color: var(--paper) !important; white-space: nowrap; }
+/* A figure not yet verified: marked, never guessed. Set the value in content.mjs (automation.cost) to replace it. */
+.au-pending { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .6rem; border: 1px dashed var(--signal); color: var(--signal); font-size: .6rem; letter-spacing: .12em; white-space: nowrap; vertical-align: middle; }
+.au-bom-total .au-pending { font-size: .7rem; padding: .5rem .8rem; }
+.au-bom td a { font-size: .92rem; }
+.au-bom tfoot th, .au-bom tfoot td { padding: 1.6rem 1.25rem 1.75rem; text-align: left; vertical-align: bottom; border-top: 1px solid var(--draft); background: var(--prussian-deep); }
+.au-bom tfoot th { font: 500 .64rem/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--draft); }
+.au-bom-total { display: block; font-size: clamp(2.6rem, 1.8rem + 3vw, 4.6rem); line-height: 1; color: var(--paper); }
+.au-bom-tl { display: block; margin-top: .6rem; color: var(--paper-2); }
+.au-cost-src { display: block; margin-top: .45rem; color: var(--paper-2); font-size: .58rem; letter-spacing: .06em; line-height: 1.5; }
+.au-note { margin-top: 1.25rem; font-size: .88rem; line-height: 1.6; color: var(--paper-2); max-width: 84ch; }
+@media (max-width: 47.99rem) {
+  .au-bom thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .au-bom, .au-bom tbody, .au-bom tfoot, .au-bom tr, .au-bom th, .au-bom td { display: block; width: auto; }
+  .au-bom tbody tr { padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
+  .au-bom tbody th, .au-bom tbody td { padding: 0; border: 0; }
+  .au-bom tbody th { margin-bottom: .5rem; width: auto; }
+  .au-bom tbody td { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .75rem; padding-block: .15rem; }
+  .au-bom tbody td::before { content: attr(data-l); font: 400 .58rem/2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--draft); }
+  .au-bom-p { white-space: normal; font-size: 1.15rem; }
+  .au-bom tfoot th { padding-bottom: .25rem; }
+  .au-bom tfoot td { border-top: 0; padding-top: .25rem; }
+}
+
+/* ---------- 06 Calculator ---------- */
+.au-calc { display: grid; border: 1px solid var(--line-2); }
+@media (min-width: 64rem) { .au-calc { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.au-calc-in { display: grid; gap: 2rem; padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem); background: var(--ink-2); }
+.au-calc-out { display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem); border-top: 1px solid var(--line-2); background-color: var(--prussian-deep);
+  background-image: linear-gradient(rgba(156, 195, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(156, 195, 255, .06) 1px, transparent 1px); background-size: 32px 32px; }
+@media (min-width: 64rem) { .au-calc-out { border-top: 0; border-left: 1px solid var(--line-2); } }
+.au-in-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .5rem; }
+.au-in label { color: var(--paper); font-size: 1rem; line-height: 1.35; }
+.au-calc select { min-height: 2.75rem; padding: 0 .7rem; background: var(--ink); color: var(--paper); border: 1px solid var(--line-2); border-radius: 0; font: 500 .72rem/1 var(--mono); letter-spacing: .1em; cursor: pointer; }
+.au-calc input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 2.75rem; margin: 0; background: transparent; cursor: pointer; --p: 50%; }
+.au-calc input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(var(--draft), var(--draft)) 0 0 / var(--p) 100% no-repeat, var(--line-2); }
+.au-calc input[type="range"]::-moz-range-track { height: 2px; background: var(--line-2); }
+.au-calc input[type="range"]::-moz-range-progress { height: 2px; background: var(--draft); }
+.au-calc input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.1rem; height: 1.1rem; margin-top: calc(-.55rem + 1px); background: var(--paper); border: 2px solid var(--ink); outline: 1px solid var(--draft); transform: rotate(45deg); transition: background-color var(--t-ui); }
+.au-calc input[type="range"]::-moz-range-thumb { width: .9rem; height: .9rem; background: var(--paper); border: 2px solid var(--ink); border-radius: 0; outline: 1px solid var(--draft); transform: rotate(45deg); }
+.au-calc input[type="range"]:hover::-webkit-slider-thumb, .au-calc input[type="range"]:focus-visible::-webkit-slider-thumb { background: var(--signal); }
+.au-calc input[type="range"]:focus-visible { outline: 2px solid var(--draft); outline-offset: 2px; }
+.au-calc-k { color: var(--draft); margin: 0; }
+.au-calc-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; margin: 0; max-width: none; }
+.au-calc-fig .num { font-size: clamp(3.2rem, 2rem + 3.8vw, 5.6rem); line-height: .95; color: var(--paper); }
+.au-calc-fig.is-money .num { font-size: clamp(2rem, 1.5rem + 2vw, 3.2rem); color: var(--draft); }
+.au-calc-u { color: var(--paper-2); }
+.au-assume { margin-top: .5rem; padding-top: 1rem; border-top: 1px dashed rgba(156, 195, 255, .3); }
+.au-assume .mono { color: var(--draft); margin: 0 0 .6rem; font-size: .6rem; }
+.au-assume ul { list-style: none; display: grid; gap: .4rem; color: #C9D3E0; font-size: .92rem; }
+.au-assume li { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr); }
+.au-assume li::before { content: '+'; font: 400 .9rem/1.5 var(--mono); color: var(--draft); }
+.au-calc-out .btn { margin-top: 1rem; align-self: flex-start; }
+
+/* ---------- 07 Operator, not agency ---------- */
+.au-op { display: grid; gap: 3rem; }
+@media (min-width: 64rem) { .au-op { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 5rem; align-items: start; } }
+.au-op-fig { margin: 0; }
+.au-op-fig img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line-2); background: #D7DADD; }
+.au-op-fig figcaption { display: flex; justify-content: space-between; gap: 1rem; margin-top: .9rem; color: var(--paper-2); font-size: .62rem; }
+@media (min-width: 64rem) { .au-op-fig { position: sticky; top: calc(var(--head) + 2rem); } }
+.au-op-copy > p { color: #C9D3E0; font-size: 1.08rem; line-height: 1.65; }
+.au-op-copy > p.au-op-lead { font-family: var(--serif); font-size: clamp(1.4rem, 1.1rem + 1vw, 1.95rem); line-height: 1.32; color: var(--paper); font-weight: 340; }
+.au-creds { display: grid; gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); }
+@media (min-width: 48rem) { .au-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.au-creds > div { padding: 1rem 1.15rem 1.1rem; background: var(--ink); }
+.au-creds dt { color: var(--draft); font-size: .6rem; }
+.au-creds dd { margin: .35rem 0 0; color: var(--paper); font-size: .96rem; line-height: 1.45; }
+
+/* ---------- 08 Fit check ---------- */
+.au-fit { display: grid; gap: 1.25rem; }
+@media (min-width: 64rem) { .au-fit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.au-fit-col { padding: clamp(1.25rem, 1rem + 1vw, 2rem); border: 1px solid var(--line-2); }
+.au-fit-col.is-good { background: linear-gradient(165deg, rgba(11, 42, 92, .35), rgba(7, 11, 18, .1)); }
+.au-fit-col.is-not { border-style: dashed; }
+.au-fit ul { list-style: none; }
+.au-fit li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .85rem; padding: .95rem 0; border-top: 1px solid var(--line); color: #C9D3E0; line-height: 1.5; }
+.au-fit .is-not li { color: var(--paper-2); }
+.au-fit .tick, .au-fit .nx { width: 1rem; height: 1rem; margin-top: .25rem; }
+.nx { color: var(--paper-2); flex: none; }
+
+/* ---------- 10 Book: the form ---------- */
+.au-book { padding-block: clamp(5rem, 3rem + 6vw, 9rem); scroll-margin-top: var(--head); }
+.au-book-grid { display: grid; gap: 3rem; }
+@media (min-width: 64rem) { .au-book-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 5rem; align-items: start; } .au-book-head { position: sticky; top: calc(var(--head) + 2rem); } }
+.au-book .cta-h { font-size: clamp(2.6rem, 1.4rem + 4vw, 5.2rem); max-width: 10ch; }
+.au-next { list-style: none; margin-top: 2rem; border-top: 1px solid var(--line); }
+.au-next li { display: flex; align-items: baseline; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); color: var(--paper); }
+.au-next .mono { color: var(--draft); }
+.au-book-cond { display: flex; align-items: flex-start; gap: .6rem; margin-top: 1.5rem; color: var(--paper-2); font-size: .95rem; }
+.au-book-cond .tick { margin-top: .25rem; }
+.au-form-wrap { position: relative; padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem); border: 1px solid var(--line-2); background: var(--ink-2); }
+.au-form-wrap::before, .au-form-wrap::after { content: ''; position: absolute; width: .9rem; height: .9rem; border: 0 solid var(--draft); }
+.au-form-wrap::before { left: -1px; top: -1px; border-top-width: 1px; border-left-width: 1px; }
+.au-form-wrap::after { right: -1px; bottom: -1px; border-bottom-width: 1px; border-right-width: 1px; }
+.au-form { display: grid; gap: 1.5rem; }
+.au-form[hidden] { display: none; }
+.au-f { display: grid; gap: .45rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.au-f > label, .au-f > legend { padding: 0; color: var(--paper); font-size: 1rem; font-weight: 500; }
+.au-f > legend { margin-bottom: .45rem; }
+.au-hint { margin: 0; color: var(--hint); font-size: .86rem; }
+.au-form input[type="text"], .au-form input[type="email"], .au-form input[type="url"], .au-form textarea {
+  width: 100%; min-height: 3rem; padding: .8rem .95rem; border: 1px solid var(--line-2); border-radius: 0; background: var(--ink); color: var(--paper);
+  font: 400 1rem/1.45 var(--sans); transition: border-color var(--t-ui), box-shadow var(--t-ui);
+}
+.au-form textarea { min-height: 7.5rem; resize: vertical; }
+.au-form ::placeholder { color: var(--hint); opacity: 1; }
+.au-form input:hover, .au-form textarea:hover { border-color: var(--paper-2); }
+.au-form input:focus-visible, .au-form textarea:focus-visible { outline: 2px solid var(--draft); outline-offset: 0; border-color: var(--draft); }
+.au-form [aria-invalid="true"] { border-color: var(--err-line); }
+.au-err { display: flex; gap: .5rem; margin: 0; color: var(--err); font-size: .88rem; line-height: 1.4; }
+.au-err::before { content: ''; flex: none; width: .45rem; height: .45rem; margin-top: .45rem; background: var(--err-line); transform: rotate(45deg); }
+.au-err[hidden] { display: none; }
+.au-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.au-chip { position: relative; display: inline-flex; }
+.au-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.au-chip span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line-2); color: var(--paper-2); font-size: .95rem; transition: color var(--t-ui), border-color var(--t-ui), background-color var(--t-ui); }
+.au-chip:hover span { border-color: var(--paper-2); color: var(--paper); }
+.au-chip input:checked + span { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.au-chip input:focus-visible + span { outline: 2px solid var(--draft); outline-offset: 2px; }
+.au-chip input[aria-invalid="true"] + span { border-color: var(--err-line); }
+.au-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.au-submit { justify-self: start; }
+.au-submit[aria-busy="true"] { opacity: .7; pointer-events: none; }
+@media (max-width: 30rem) { .au-submit { justify-self: stretch; justify-content: space-between; } }
+.au-form-note { margin: -.5rem 0 0; color: var(--hint); font-size: .86rem; }
+.au-status { margin: 0; color: var(--err); font-size: .92rem; }
+.au-status:empty { display: none; }
+.au-done { display: grid; gap: 1rem; }
+.au-done[hidden] { display: none; }
+.au-done:focus { outline: none; }
+.au-done-k { display: flex; align-items: center; gap: .6rem; margin: 0; color: var(--signal); }
+.au-done-h { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); }
+.au-done-p { margin: 0; color: #C9D3E0; }
+.au-cal { display: grid; place-content: center; gap: .4rem; min-height: 14rem; margin-top: .5rem; border: 1px dashed var(--line-2); background: rgba(7, 11, 18, .5); color: var(--paper-2); text-align: center; }
+.au-cal p { margin: 0; }
+.au-cal .mono { color: var(--draft); }
+
+/* ---------- Sticky CTA on phones, once the hero CTA has scrolled away ---------- */
+.au-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; padding: 1.5rem var(--gutter) max(.75rem, env(safe-area-inset-bottom)); background: linear-gradient(rgba(7, 11, 18, 0), var(--ink) 45%); transform: translateY(110%); transition: transform .5s var(--ease-move); pointer-events: none; }
+.au-sticky .btn { width: 100%; justify-content: space-between; pointer-events: auto; }
+.au-sticky.is-on { transform: none; }
+.au-sticky[hidden] { display: none; }
+@media (min-width: 64rem) { .au-sticky { display: none !important; } }
+
+/* ---------- Mobile first screen: H1, one line, the CTA and the rendered loop, without scrolling ---------- */
+.au-sub-short { display: none; }
+@media (max-width: 39.99rem) {
+  .au-hero { padding-block: 1.25rem 3rem; }
+  .au-hero-grid { gap: 1.5rem; }
+  .au-eyebrow { margin-bottom: 1rem; }
+  .au-hero h1 { font-size: clamp(2.6rem, 1.6rem + 5vw, 3.4rem); }
+  .au-hero .au-sub { display: none; }
+  .au-hero .au-sub-short { display: block; margin-top: 1rem; }
+  .au-hero .ctas { margin-top: 1.25rem; gap: .75rem 1.25rem; }
+  .au-hero .ctas .btn { flex: 1 1 100%; justify-content: space-between; }
+  .au-micro { display: none; }
+}
+
+/* ---------- Calculator stepper: minus, a number field, plus (44px targets, one thumb), the slider under it ---------- */
+.au-calc select:focus-visible { outline: 2px solid var(--draft); outline-offset: -2px; }
+.au-step { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem auto; border: 1px solid var(--line-2); background: var(--ink); }
+.au-step select { border: 0; border-left: 1px solid var(--line); }
+.au-sb { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--paper); cursor: pointer; transition: background-color var(--t-ui), color var(--t-ui); }
+.au-sb:first-child { border-right: 1px solid var(--line); }
+.au-nf + .au-sb { border-left: 1px solid var(--line); }
+.au-sb svg { width: 1rem; height: 1rem; }
+.au-sb:hover { background: var(--ink-3); color: var(--draft); }
+.au-sb:active { background: var(--prussian); }
+.au-sb:focus-visible { outline: 2px solid var(--draft); outline-offset: -2px; }
+.au-nf { display: flex; align-items: baseline; justify-content: center; gap: .5rem; min-width: 0; padding: 0 .5rem; }
+.au-nf input { width: 4.2ch; min-height: 2.75rem; padding: .35rem 0; border: 0; background: transparent; color: var(--draft); font-size: 1.7rem; line-height: 1.1; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.au-nf input::-webkit-outer-spin-button, .au-nf input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.au-nf input:focus-visible { outline: 2px solid var(--draft); outline-offset: 2px; }
+.au-unit { color: var(--paper-2); font-size: .9rem; white-space: nowrap; }
+
+/* ---------- 03 Why lean wins ---------- */
+.au-claim { margin: 0 0 clamp(2.5rem, 2rem + 2vw, 4rem); padding-left: clamp(1rem, .5rem + 1.5vw, 1.75rem); border-left: 1px solid var(--draft); font-family: var(--serif); font-weight: 320; font-size: clamp(1.55rem, 1.05rem + 2.1vw, 2.9rem); line-height: 1.2; letter-spacing: -.01em; color: var(--paper); max-width: 32ch; }
+.au-claim-k { display: block; margin-bottom: 1rem; color: var(--draft); font-size: .62rem; letter-spacing: .14em; }
+.au-points { list-style: none; display: grid; border-top: 1px solid var(--line-2); }
+@media (min-width: 48rem) { .au-points { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-points li { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 48rem) { .au-points li { padding: 1.75rem 2rem .5rem 0; border-bottom: 0; } .au-points li + li { padding-left: 2rem; border-left: 1px solid var(--line); } }
+.au-points .mono { color: var(--draft); font-size: .6rem; }
+.au-points h3 { font-size: clamp(1.35rem, 1.2rem + .5vw, 1.6rem); margin: .8rem 0 .5rem; }
+.au-points p { margin: 0; color: var(--paper-2); }
+
+/* ---------- 04 Proof (ledger inside a regular section) ---------- */
+#proof .au-ledger { border-top: 1px solid var(--line-2); }
+#proof .au-src { margin-top: 1.5rem; }
+
+/* ---------- 05 Regulated work ---------- */
+.au-regd { display: grid; gap: 2.5rem; }
+@media (min-width: 64rem) { .au-regd { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; align-items: start; } }
+.au-regd-p { margin: 0; font-family: var(--serif); font-weight: 340; font-size: clamp(1.3rem, 1.05rem + .9vw, 1.8rem); line-height: 1.38; color: var(--paper); max-width: 34ch; }
+.au-figs { list-style: none; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line-2); }
+@media (min-width: 40rem) { .au-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.au-figs li { padding: 1.5rem 1.25rem 1.6rem; background: var(--ink-2); }
+.au-figs-n { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; margin: 0 0 .8rem; max-width: none; }
+.au-figs-n .num { font-size: clamp(2.8rem, 2rem + 3vw, 4.4rem); line-height: .95; color: var(--paper); white-space: nowrap; }
+.au-figs-n .mono { color: var(--draft); font-size: .62rem; }
+.au-figs li > p:last-child { margin: 0; color: var(--paper-2); font-size: .95rem; line-height: 1.5; text-wrap: pretty; }
+
+/* ---------- 06 and 07 Safety and data: ruled check lists ---------- */
+.au-checks { list-style: none; border-top: 1px solid var(--line); }
+@media (min-width: 48rem) { .au-checks.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; } }
+@media (min-width: 80rem) { .au-checks.is-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-checks li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .9rem; padding: 1.2rem 0; border-bottom: 1px solid var(--line); }
+.au-checks .tick { margin-top: .3rem; }
+.au-checks h3 { font: 600 1.02rem/1.35 var(--sans); letter-spacing: 0; margin-bottom: .3rem; color: var(--paper); }
+.au-checks p { margin: 0; color: var(--paper-2); font-size: .94rem; line-height: 1.5; }
+
+/* ---------- 08 Recognition and reviews ---------- */
+@media (min-width: 80rem) { #recognition .au-creds { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.au-press { margin: clamp(2.5rem, 2rem + 2vw, 3.5rem) 0; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.au-press p { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 300; font-size: clamp(1.7rem, 1.1rem + 2.2vw, 3rem); line-height: 1.12; color: var(--paper); max-width: 26ch; }
+.au-press p::before { content: '\201C'; color: var(--draft); }
+.au-press p::after { content: '\201D'; color: var(--draft); }
+.au-press footer { margin-top: 1rem; color: var(--paper-2); font-size: .62rem; }
+.au-quotes { list-style: none; display: grid; gap: 1rem; }
+@media (min-width: 64rem) { .au-quotes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-quotes figure { position: relative; display: flex; flex-direction: column; gap: 1rem; height: 100%; margin: 0; padding: 1.4rem 1.4rem 1.25rem; border: 1px solid var(--line); background: linear-gradient(165deg, rgba(11, 42, 92, .34), rgba(7, 11, 18, .1)); }
+.au-quotes figure::before { content: ''; position: absolute; left: -1px; top: -1px; width: .7rem; height: .7rem; border-top: 1px solid var(--draft); border-left: 1px solid var(--draft); }
+.au-q-top { display: flex; justify-content: space-between; align-items: center; margin: 0; color: var(--draft); font-size: .6rem; max-width: none; }
+.au-quotes blockquote { margin: 0; }
+.au-quotes blockquote p { margin: 0; font-family: var(--serif); font-weight: 340; font-size: 1.28rem; line-height: 1.35; color: var(--paper); text-wrap: balance; }
+.au-quotes blockquote p::before { content: '\201C'; color: var(--draft); }
+.au-quotes blockquote p::after { content: '\201D'; color: var(--draft); }
+.au-quotes figcaption { margin-top: auto; padding-top: .9rem; border-top: 1px dashed var(--line-2); color: var(--paper-2); font-size: .9rem; }
+
+/* ---------- 09 Why one AI-first operator ---------- */
+.au-reasons { list-style: none; display: grid; margin-top: 2rem; border-top: 1px solid var(--line-2); }
+@media (min-width: 48rem) { .au-reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; } }
+.au-reasons li { padding: 1.4rem 0; border-bottom: 1px solid var(--line); }
+.au-reasons .mono { color: var(--draft); font-size: .6rem; }
+.au-reasons h3 { font-size: 1.35rem; margin: .6rem 0 .45rem; }
+.au-reasons p { margin: 0; color: var(--paper-2); font-size: .98rem; line-height: 1.55; }
+
+/* ---------- 10 Fit check inside the free fix ---------- */
+.au-fit { margin-top: clamp(3rem, 2.5rem + 2vw, 4.5rem); }
+.au-fit .au-fit-h { grid-column: 1 / -1; font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem); max-width: 24ch; margin: 0 0 .5rem; }
+.au-fit-col > .mono { margin: 0 0 .75rem; color: var(--draft); font-size: .62rem; }
+.au-fit-col.is-not > .mono { color: var(--paper-2); }
+
+/* ---------- 11 After the free fix ---------- */
+.au-after-steps { list-style: none; display: grid; border-top: 1px solid var(--line-2); }
+@media (min-width: 48rem) { .au-after-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.au-after-steps li { padding: 1.75rem 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 48rem) { .au-after-steps li { padding: 2rem 2.5rem 2rem 0; } .au-after-steps li + li { padding-left: 2.5rem; border-left: 1px solid var(--line); } }
+.au-after-steps .mono { color: var(--draft); font-size: .6rem; }
+.au-after-steps h3 { font-size: clamp(1.5rem, 1.25rem + .9vw, 2rem); margin: .8rem 0 .6rem; }
+.au-after-steps p { margin: 0; color: var(--paper-2); }
+.au-bom-h { font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem); margin: clamp(3rem, 2.5rem + 2vw, 4.5rem) 0 1.25rem; max-width: 24ch; }
+
+/* ---------- Rhythm: one divider per seam (the section label), tighter bands; heads use the width on desktop ---------- */
+.au-sec { padding-block: clamp(3rem, 5vw, 5rem); }
+.au-sec::before { display: none; }
+@media (min-width: 64rem) {
+  .au-sec:not(#faq) .sec-head:has(> p:not(.label)) { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(3rem, 5vw, 6rem); align-items: start; }
+  .au-sec:not(#faq) .sec-head:has(> p:not(.label)) > .label { grid-column: 1 / -1; }
+  .au-sec:not(#faq) .sec-head:has(> p:not(.label)) > p:not(.label) { margin-top: .9rem; }
+  #problem .au-ai { max-width: calc((100% - clamp(3rem, 5vw, 6rem)) * 7 / 12); }
+}
+#faq .sec-head > p:not(.label) { font-size: 1rem; }
+.nw { white-space: nowrap; }
+
+/* ---------- Wrapping: no stranded words ---------- */
+.au-sec p, .au-sec li, .au-sec dd, .au-hero .lede, .au-book p { text-wrap: pretty; }
+.au-sec h2, .au-sec h3, .au-claim, .au-regd-p, .au-op-copy > p.au-op-lead, .au-book .cta-h { text-wrap: balance; }
+
+/* ---------- One accent: orange is for actions and the sign-off; list markers are the pale drafting blue ---------- */
+.au-hero .tick, .au-sec .tick, .au-book .tick { color: var(--draft); }
+
+/* ---------- Hero ticket on laptops: narrower, footer on one line ---------- */
+.au-tk-foot span { white-space: nowrap; }
+@media (min-width: 64rem) and (max-width: 85.3rem) { .au-micro { max-width: 37.5rem; } }
+
+/* ---------- Calculator: two columns from tablet; results top, assumptions and the CTA settle at the bottom ---------- */
+@media (min-width: 48rem) { .au-calc { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } .au-calc-out { border-top: 0; border-left: 1px solid var(--line-2); } }
+.au-calc-sticky { display: flex; flex-direction: column; gap: 1rem; }
+@media (min-width: 48rem) { .au-calc-sticky { position: sticky; top: calc(var(--head) + 1.5rem); } }
+.au-calc-sticky .btn { white-space: nowrap; }
+@media (max-width: 63.99rem) { .au-calc-sticky .btn { align-self: stretch; justify-content: space-between; } }
+@media (min-width: 48rem) and (max-width: 56.24rem) {
+  .au-calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .au-calc-sticky .btn { padding-inline: 1rem; font-size: .64rem; letter-spacing: .08em; }
+}
+
+/* ---------- Proof and source lines: readable small print ---------- */
+.au-src { font-size: .7rem; max-width: none; }
+.au-cost-src { font-size: .68rem; }
+
+/* ---------- 07 Data: a spec sheet, distinct from the safety check list ---------- */
+.au-kv { margin: 0; border-top: 1px solid var(--line-2); }
+.au-kv > div { display: grid; gap: .35rem 2rem; padding: 1.15rem 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 48rem) { .au-kv > div { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); align-items: baseline; } }
+.au-kv dt { font-family: var(--serif); font-size: clamp(1.2rem, 1.05rem + .5vw, 1.45rem); line-height: 1.25; color: var(--paper); }
+.au-kv dd { margin: 0; color: var(--paper-2); font-size: 1rem; line-height: 1.55; max-width: 62ch; }
+
+/* ---------- 10 Fit heading with a muted second line ---------- */
+.au-fit-head { grid-column: 1 / -1; margin-bottom: .5rem; }
+.au-fit-head .au-fit-h { max-width: 30ch; margin: 0; }
+.au-fit-head p { margin: .5rem 0 0; color: var(--paper-2); font-size: 1.05rem; }
+
+/* ---------- 11 Bill: total label and figure share a top line; caption full width on phones ---------- */
+.au-bom tfoot th, .au-bom tfoot td { vertical-align: top; }
+@media (max-width: 47.99rem) { .au-bom caption { display: block; } }
+
+/* ---------- Tablet: the operator photo does not dominate; the regulated paragraph uses the width ---------- */
+@media (max-width: 63.99rem) {
+  .au-regd-p { max-width: 44ch; }
+  .au-op-fig img { aspect-ratio: 16 / 10; object-position: 50% 30%; }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+}
+
+/* ---------- Form: team size as a 2 x 2 grid on phones ---------- */
+@media (max-width: 30rem) { .au-chips { display: grid; grid-template-columns: 1fr 1fr; } .au-chip span { width: 100%; justify-content: center; } }
+
+/* ---------- Round 4 (independent review) ---------- */
+/* Tablet hero: a larger H1 that uses the width; the plate cropped so the ticket reaches the second screen */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-hero h1 { font-size: clamp(4.5rem, 9.5vw, 5.75rem); max-width: 12ch; }
+}
+/* Hero caption: readable and clear of the ticket; ticket rows balanced */
+.au-plate figcaption > span { color: var(--paper-2); }
+.au-tk-l { text-wrap: balance; }
+/* Problem: the AI note as a plain line, not a floating box */
+#problem .au-ai { max-width: none; padding: 0; border: 0; background: none; color: var(--paper-2); }
+/* Regulated and safety bodies on the same 7/5 grid as the section heads */
+@media (min-width: 64rem) {
+  .au-regd, .au-audit { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(3rem, 5vw, 6rem); }
+  .au-regd .au-figs { grid-template-columns: minmax(0, 1fr); }
+}
+/* Calculator labels: no stranded word */
+.au-in label { text-wrap: balance; }
+/* No divider between the FAQ and the form */
+.au-book::before { display: none; }
+/* Phone bill: line name and cost on one row, the description under it, no column labels */
+@media (max-width: 47.99rem) {
+  .au-bom tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; row-gap: .4rem; align-items: baseline; }
+  .au-bom tbody th { grid-column: 1; grid-row: 1; margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
+  .au-bom tbody td.au-bom-p { grid-column: 2; grid-row: 1; display: block; text-align: right; white-space: nowrap; }
+  .au-bom tbody td[data-l="Covers"] { grid-column: 1 / -1; grid-row: 2; display: block; }
+  .au-bom tbody td::before { content: none; }
+  .au-cost-src { font-size: .75rem; }
+}
+
+/* ---------- Round 6 (independent review after the rendered hero) ---------- */
+/* Founder portrait: the approved studio portrait at its native square, capped, cooled slightly to sit in the ink palette */
+.au-op-fig img { aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 0; -webkit-mask-image: linear-gradient(180deg, #000 74%, transparent 98%); mask-image: linear-gradient(180deg, #000 74%, transparent 98%); background: var(--ink-2); filter: saturate(.86) brightness(.97); }
+@media (max-width: 63.99rem) { .au-op-fig { max-width: 30rem; } }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-op { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem; align-items: start; } .au-op-fig { max-width: none; } .au-reasons { grid-template-columns: minmax(0, 1fr); } }
+/* Tablet hero: the short sub line and a smaller H1 so the plate starts higher; the ticket sits under the plate on the gutter */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .au-hero h1 { font-size: clamp(3.5rem, 9vw, 4.5rem); }
+  .au-hero .au-sub { display: none; }
+  .au-hero .au-sub-short { display: block; }
+}
+/* Proof cells: the same inset after every divider */
+@media (min-width: 64rem) { .au-ledger li:not(:first-child) { padding-left: 1.5rem; } }
+/* Regulated stat cards: room above the numerals */
+.au-figs li { padding-top: 2rem; }
+/* Data rows on tablet: a wider term column, balanced */
+.au-kv dt { text-wrap: balance; }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-kv > div { grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); } }
+/* Laptop hero: the three checks on one row and a little less top padding, so all of it clears an 800px fold */
+@media (min-width: 64rem) { .au-micro { gap: .5rem 1.1rem; font-size: .88rem; } }
+@media (min-width: 64rem) and (max-height: 56rem) { .au-hero { padding-top: 1rem; } }
+/* Footer title block on tablets (landing page only): no two-line cells */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .is-landing .tb-cell { white-space: nowrap; font-size: .64rem; } }
+
+/* ---------- Round 7 (independent review): phone and tablet ---------- */
+/* Ticket: pose to pose, every part of a step changes state together (no half-transitioned labels in a frame) */
+.au-tk-steps li, .au-tk-dot, .au-tk-t, .au-tk-k { transition: none; }
+.au-tk-steps li:not(.is-done):not(.is-active) .au-tk-k { color: var(--paper-2); }
+/* Tablet hero: the plate and the ticket header inside the first screen */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .au-hero { padding-top: 1.25rem; }
+  .au-micro { display: none; }
+  .au-hero .ctas { margin-top: 1.5rem; }
+  .au-hero-grid { gap: 2rem; }
+}
+/* Phone problem cards: before and after side by side, compact */
+@media (max-width: 39.99rem) {
+  .au-row { padding: 1.4rem 0; gap: .8rem; }
+  .au-row h3 { font-size: 1.35rem; }
+  .au-ba { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; }
+  .au-to { display: none; }
+  .au-before, .au-after { font-size: .9rem; line-height: 1.45; }
+  .au-row-proof { font-size: .82rem; padding-top: .7rem; }
+}
+/* Tablet founder: portrait and lead side by side, the four reasons as a 2 x 2 grid under both */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-op { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+  .au-op-copy { display: contents; }
+  .au-op-fig { grid-column: 1; grid-row: 1; }
+  .au-op-copy > p.au-op-lead { grid-column: 2; grid-row: 1; margin: 0; }
+  .au-reasons { grid-column: 1 / -1; grid-row: 2; margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Data: readable descriptions, using the full width */
+.au-kv dd { color: #C9D3E0; font-size: 1.06rem; max-width: none; }
+/* Recognition on phones: credentials 2 x 2; two review cards */
+@media (max-width: 47.99rem) { #recognition .au-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 39.99rem) { .au-quotes li:nth-child(n + 3) { display: none; } }
+/* Bill: line names in the serif, like every other item title */
+.au-bom tbody th { font-family: var(--serif); font-weight: 400; font-size: 1.2rem; }
+/* Book: the shared section rhythm */
+.au-book { padding-block: clamp(3rem, 5vw, 5rem); }
+
+/* ---------- Motion: this page's entrance follows the brief (reveal curve, no rotation, done by about 1.4s) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .is-landing .split .w > span { animation: au-rise .9s var(--ease-reveal) both; animation-delay: calc(.1s + var(--i) * 60ms); }
+  .is-landing .hero-fade { animation: au-fade .8s var(--ease-reveal) both; animation-delay: var(--d, 0s); }
+}
+@keyframes au-rise { from { transform: translateY(105%); } }
+@keyframes au-fade { from { opacity: 0; transform: translateY(20px); } }
+@media (prefers-reduced-motion: reduce) { .au-ticket.is-reset .au-tk-steps { opacity: 1; } }
+/* ---------- Round 8 (independent review after the rendered loops) ---------- */
+/* Sticky CTA under 64rem: a solid bar, full width, so no text ever runs beside or under the button */
+@media (max-width: 63.99rem) {
+  .au-sticky { left: 0; right: 0; padding: .75rem var(--gutter) max(.75rem, env(safe-area-inset-bottom)); background: var(--ink); border-top: 1px solid var(--line-2); }
+  .au-sticky .btn { width: 100%; }
+  .is-landing .site-foot { padding-bottom: 5rem; }
+}
+/* Hero eyebrow lamp: a still dot (nothing on this page is live) */
+.is-landing .au-eyebrow .lamp { animation: none; box-shadow: none; }
+/* Ticket mono text: readable sizes */
+.au-tk-k { font-size: .62rem; }
+.au-tk-t { font-size: .64rem; }
+.au-tk-foot { font-size: .62rem; }
+.au-tk-top { font-size: .64rem; }
+.au-log-t { font-size: .64rem; }
+/* Tablet hero: a three-line H1, a wider plate crop and the ticket over the plate's lower edge inside the first screen */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .au-hero h1 { font-size: 4.5rem; max-width: none; }
+  .au-media { aspect-ratio: 2 / 1; }
+  .au-ticket { margin: -6rem var(--gutter) 0; max-width: 23rem; }
+}
+/* Tablet: review quotes and the booking heading use the width */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-quotes blockquote p { max-width: none; }
+  .au-book .cta-h { max-width: none; }
+}
+/* Pace: the calculator and the running cost sit on a full-bleed raised band; panels inside drop to the page ink */
+/* Safety: the three rules at the same visual weight as the run log beside them */
+@media (min-width: 64rem) {
+  .au-audit > .au-checks li { padding: 1.75rem 0; }
+  .au-audit > .au-checks h3 { font: 400 1.6rem/1.2 var(--serif); margin-bottom: .5rem; }
+  .au-audit > .au-checks p { font-size: 1rem; }
+  .au-audit > .au-checks .tick { margin-top: .55rem; }
+}
+/* ---------- Round 9 (independent review 2): phone and tablet ---------- */
+/* Phone hero: the 16:9 plate keeps more of the render above the ticket; a softer side fade; a compact ticket */
+@media (max-width: 47.99rem) {
+  .au-media { --fx: 12%; --fy: 8%; }
+  .au-ticket { margin-top: -1.5rem; padding: .85rem 1rem .75rem; }
+  .au-tk-name { font-size: 1.15rem; margin-bottom: .5rem; }
+  .au-tk-steps li { padding: .38rem 0; }
+  .au-tk-foot { margin-top: .5rem; }
+}
+/* Phone rhythm: shorter section padding and a tighter problem register */
+@media (max-width: 47.99rem) {
+  .au-sec { padding-block: clamp(3rem, 2.5rem + 2vw, 3.5rem); }
+  .au-before, .au-after { font-size: .9rem; line-height: 1.45; }
+  .au-row { padding: 1.5rem 0; gap: .8rem; }
+  .au-row-h { gap: .6rem; }
+}
+/* Sources are citations, not labels: sentence case, readable */
+.au-src, .au-cost-src { text-transform: none; letter-spacing: .02em; font-size: .72rem; }
+/* Sticky bar: no slide while reduced motion; on tablets the button keeps its own width at the right of the solid bar */
+@media (prefers-reduced-motion: reduce) { .au-sticky { transition: none; } }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-sticky { display: flex; justify-content: flex-end; }
+  .au-sticky .btn { width: auto; min-width: 20rem; }
+}
+/* Tablet: balanced H1 lines, a wider input column, the bill total stacked */
+.au-hero h1 { text-wrap: balance; }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-calc { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .au-bom-total { font-size: 3.2rem; }
+}
+/* Wide screens: the three checks under the hero CTA on one line */
+@media (min-width: 90rem) { .au-micro { flex-wrap: nowrap; gap: 1.25rem; font-size: .82rem; } }
+
+/* ---------- Round 10 (independent review 3) ---------- */
+/* Small mono labels: at least 11px */
+.au-tk-k, .au-tk-foot, .au-tk-top, .au-ba .mono { font-size: .68rem; }
+.au-tk-t { font-size: .7rem; }
+/* Safety rule titles: the serif at every width */
+@media (max-width: 63.99rem) { .au-audit > .au-checks h3 { font: 400 1.25rem/1.25 var(--serif); margin-bottom: .35rem; } }
+/* Laptop hero: the three checks as a short list, never cramped two-line columns */
+@media (min-width: 64rem) and (max-width: 89.99rem) { .au-micro { max-width: none; flex-direction: column; gap: .35rem; font-size: .86rem; margin-top: 1.5rem; } }
+/* Tablet founder: an even split, the lead at the top of the portrait */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-op { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .au-op-copy > p.au-op-lead { padding-top: .5rem; } }
+/* Hero plate on desktop: a wider side fade so nothing reads as cut at the edge */
+@media (min-width: 64rem) { .au-media { --fx: 14%; } }
+/* Cookie choices: inline with the conditions line */
+.au-book-cond .au-consent-open { display: inline-flex; align-items: center; min-height: 0; padding: .72rem 0; margin-block: -.72rem; vertical-align: middle; font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+
+/* ---------- Round 11 (independent review 4) ---------- */
+/* Laptop hero: room under the header, a three-line lede, the checks on one row where the column allows */
+@media (min-width: 64rem) and (max-height: 56rem) { .au-hero { padding-top: 1.75rem; } }
+/* Laptop: the three checks in two short rows */
+@media (min-width: 64rem) and (max-width: 89.99rem) { .au-micro { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .35rem 1.5rem; font-size: .86rem; } }
+.au-plate figcaption > span, .au-op-fig figcaption span { white-space: nowrap; }
+@media (min-width: 64rem) { .au-hero .lede { max-width: 52ch; } }
+/* Desktop hero: the ticket inside the plate's left fade; caption and pause on the ticket's foot line */
+@media (min-width: 64rem) {
+  .au-ticket { margin-left: -.5rem; }
+  .au-plate figcaption { align-self: end; padding-top: 0; }
+}
+/* Mono microtext floor */
+.au-plate figcaption, .au-log figcaption, .au-log-t, .au-log-k, .au-points .mono, .au-step-n, .au-cond dt { font-size: .7rem; }
+/* Booking conditions line: the tick on the first line of text */
+.au-book-cond { align-items: baseline; }
+.au-book-cond .tick { margin-top: 0; align-self: flex-start; transform: translateY(.3em); }
+/* Bands alternate down the page: calculator, safety, founder, running cost */
+/* Phone plate: a softer top and bottom fade */
+@media (max-width: 47.99rem) { .au-media { --fy: 12%; } }
+/* Tablet: the sticky bar carries the offer on the left; the founder copy and reasons in one column beside the portrait;
+   the three lean points as rows */
+.au-sticky-l { display: none; }
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-sticky { justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .au-sticky-l { display: block; color: var(--paper-2); font-size: .86rem; line-height: 1.4; }
+  .au-op { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: center; column-gap: 2.5rem; }
+  .au-op-copy > p.au-op-lead { padding-top: 0; font-size: 1.9rem; line-height: 1.25; }
+  .au-points { grid-template-columns: minmax(0, 1fr); }
+  .au-points li, .au-points li + li { display: grid; grid-template-columns: 2.5rem minmax(0, 2fr) minmax(0, 3fr); column-gap: 1.25rem; align-items: baseline; padding: 1.25rem 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .au-points h3 { margin: 0; }
+}
+
+/* ---------- Round 12 (independent review 5) ---------- */
+.au-pause { white-space: nowrap; }
+@media (max-width: 30rem) { .au-plate figcaption > span { font-size: .6rem; letter-spacing: .06em; } }
+/* Run log header on phones: two short lines */
+@media (max-width: 47.99rem) { .au-log figcaption { flex-direction: column; gap: .25rem; } .au-log figcaption span { white-space: nowrap; } }
+/* Phone header: one orange button on the first screen (the hero CTA); the header button is outlined */
+@media (max-width: 47.99rem) {
+  .is-landing .head-cta { background: transparent; border-color: var(--line-2); color: var(--paper); }
+  .is-landing .head-cta::before { background: var(--paper); }
+}
+/* Receipts loop: its shelf edge sits low in the frame, so a longer bottom fade */
+:root[data-media="accountants"] .au-media { --fy: 26%; }
+/* Data rows: a readable measure on wide screens */
+.au-kv dd { max-width: 62ch; }
+
+/* ---------- Round 13: the page as a story (chapters, results, why Adrian, expand paths) ---------- */
+/* Bands alternate by chapter: results, turning point, safety, running cost */
+#proof, #lean, #safety, #after { background: var(--ink-2); border-block: 1px solid var(--line); }
+#after .au-bom-wrap { background: var(--ink); }
+#proof .au-creds > div { background: var(--ink-2); }
+/* Chapter ends: a bridge line into the next chapter, with proof or an action */
+.au-end { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); padding-top: 1.5rem; border-top: 1px dashed var(--line-2); display: grid; gap: 1rem; }
+@media (min-width: 64rem) { .au-end { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .au-end .au-end-act { order: 2; } }
+.au-bridge { margin: 0; font-family: var(--serif); font-size: clamp(1.25rem, 1.05rem + .7vw, 1.6rem); line-height: 1.3; color: var(--paper); max-width: 40ch; text-wrap: balance; }
+.au-end-act { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+/* Secondary expand links: text, never competing with the orange CTA */
+.au-x { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; color: var(--paper); font-size: .92rem; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: .25em; transition: color var(--t-ui), text-decoration-color var(--t-ui); }
+.au-x .arr { width: .9rem; height: .9rem; color: var(--draft); }
+.au-x:hover, .au-x:focus-visible { color: var(--draft); text-decoration-color: currentColor; }
+.au-exp { min-height: 2.75rem; }
+/* Inline expander */
+.au-more summary { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; list-style: none; color: var(--paper-2); font-size: .92rem; }
+.au-more summary::-webkit-details-marker { display: none; }
+.au-more summary::before { content: "+"; display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border: 1px solid var(--line-2); color: var(--draft); font: 500 .8rem/1 var(--mono); }
+.au-more[open] summary::before { content: "-"; }
+.au-more ul { list-style: none; margin: .25rem 0 .75rem; padding-left: 1.6rem; border-left: 1px solid var(--line-2); display: grid; gap: .35rem; color: var(--paper-2); font-size: .94rem; line-height: 1.5; max-width: 62ch; }
+/* 01 Results: one group per row, header left and figures right on wide screens */
+.au-res { display: grid; border-top: 1px solid var(--line-2); }
+.au-res-g { display: grid; gap: 1.25rem 3rem; padding: clamp(1.75rem, 1.5rem + 1vw, 2.5rem) 0; border-bottom: 1px solid var(--line-2); }
+@media (min-width: 64rem) { .au-res-g { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+.au-res-h .mono { margin: 0 0 .6rem; color: var(--draft); font-size: .7rem; }
+.au-res-h h3 { font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem); line-height: 1.15; max-width: 22ch; }
+.au-res-figs { list-style: none; display: grid; gap: 1.5rem 2rem; }
+@media (min-width: 48rem) { .au-res-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-res-figs li { display: grid; gap: .6rem; align-content: start; }
+.au-res .fig { font-size: clamp(2.6rem, 1.9rem + 2.6vw, 4rem); line-height: .95; white-space: nowrap; color: var(--paper); }
+.au-res-l { color: var(--paper-2); font-size: .98rem; line-height: 1.5; }
+.au-res-sys { list-style: none; display: grid; border-top: 1px solid var(--line); }
+.au-res-sys li { display: grid; gap: .35rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+@media (min-width: 48rem) { .au-res-sys li { grid-template-columns: 8.5rem minmax(0, 1fr) auto; } }
+.au-res-sys .fig { font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem); }
+.au-res-sys .au-x { font-size: .86rem; }
+.au-res-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.75rem; margin-top: 1.25rem; }
+.au-res-foot .au-src { margin: 0; flex: 1 1 100%; }
+.au-res-foot .au-more { flex: 1 1 100%; }
+.au-res-rec { display: grid; gap: 2rem; margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }
+@media (min-width: 64rem) { .au-res-rec { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); align-items: center; } .au-res-rec .au-creds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-res-rec .au-press { margin: 0; }
+/* 03 Turning point: the big figure, then the 20x line */
+.au-turn { display: grid; gap: 1.5rem 3rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line-2); }
+@media (min-width: 64rem) { .au-turn { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; } }
+.au-turn-fig { margin: 0; display: grid; gap: .6rem; }
+.au-turn-fig .num { font-family: var(--serif); font-weight: 300; font-size: clamp(5rem, 3rem + 8vw, 9.5rem); line-height: .85; color: var(--paper); letter-spacing: -.03em; }
+.au-turn-l { color: var(--paper-2); max-width: 34ch; }
+.au-turn .au-claim { margin: 0; }
+.au-sub-h { margin: clamp(2.5rem, 2rem + 2vw, 3.5rem) 0 1.25rem; font-size: clamp(1.5rem, 1.25rem + 1vw, 2.1rem); line-height: 1.15; }
+.au-sub-p { margin: -.5rem 0 1.5rem; color: var(--paper-2); max-width: 60ch; }
+.au-calc-wrap, .au-data { scroll-margin-top: var(--head); }
+/* 06 Why Adrian: the founder, six reasons with proof, reviews */
+.au-op-fig img { aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 20%; -webkit-mask-image: none; mask-image: none; filter: none; background: var(--ink-2); border: 1px solid var(--line-2); }
+.au-op-fig picture { display: block; }
+.au-op-bio { margin: 1.25rem 0 0; color: var(--paper-2); font-size: 1.02rem; line-height: 1.6; max-width: 56ch; }
+.au-op-act { margin: 1.75rem 0 0; }
+@media (min-width: 64rem) { .au-op { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: center; } .au-op-fig { position: static; max-width: 26rem; } }
+@media (max-width: 47.99rem) { .au-op-fig { max-width: 22rem; } }
+.au-why { list-style: none; display: grid; gap: 0 2.5rem; margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); border-top: 1px solid var(--line-2); }
+@media (min-width: 48rem) { .au-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .au-why { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-why li { display: flex; flex-direction: column; gap: .5rem; padding: 1.5rem 0 1.6rem; border-bottom: 1px solid var(--line); }
+.au-why .mono { color: var(--draft); font-size: .7rem; }
+.au-why h3 { font-size: clamp(1.3rem, 1.15rem + .5vw, 1.55rem); line-height: 1.2; }
+.au-why p { margin: 0; color: var(--paper-2); }
+.au-why .au-why-pr { margin-top: auto; padding-top: .75rem; display: flex; gap: .55rem; align-items: flex-start; color: var(--paper); font-size: .9rem; line-height: 1.45; border-top: 1px dashed var(--line-2); }
+.au-why-pr .tick { width: .9rem; height: .9rem; margin-top: .25rem; flex: none; color: var(--draft); }
+/* 08 The no-brainer: what the free fix includes */
+.au-nb { list-style: none; display: grid; gap: 0 2.5rem; border-top: 1px solid var(--line-2); }
+@media (min-width: 48rem) { .au-nb { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .au-nb { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.au-nb li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .9rem; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+.au-nb .tick { margin-top: .45rem; color: var(--draft); }
+.au-nb h3 { font: 400 1.35rem/1.2 var(--serif); margin: 0 0 .3rem; }
+.au-nb p { margin: 0; color: var(--paper-2); }
+/* Landing header: a small Experience link on wide screens */
+.head-link { display: none; }
+@media (min-width: 64rem) { .head-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--paper-2); font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; transition: color var(--t-ui); } .head-link:hover, .head-link:focus-visible { color: var(--paper); } }
+
+/* ---------- Consent banner: a compact bottom sheet on phones, a small card on desktop; Accept and Reject at equal weight ---------- */
+.au-consent { position: fixed; z-index: 120; left: 0; right: 0; bottom: 0; padding: 1rem var(--gutter) max(1rem, env(safe-area-inset-bottom)); background: var(--ink-2); border-top: 1px solid var(--line-2); box-shadow: 0 -16px 40px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(12px); transition: opacity .4s var(--ease-reveal), transform .4s var(--ease-reveal); }
+.au-consent.is-on { opacity: 1; transform: none; }
+.au-consent[hidden] { display: none; }
+.au-consent-in { display: grid; gap: .9rem; max-width: 46rem; }
+.au-consent-h { font: 500 1rem/1.3 var(--sans); letter-spacing: 0; color: var(--paper); margin: 0 0 .3rem; }
+.au-consent-t p { margin: 0; color: var(--paper-2); font-size: .88rem; line-height: 1.5; max-width: 60ch; }
+.au-consent-b { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.au-consent-btn { min-height: 2.75rem; justify-content: center; }
+.has-consent .au-sticky { display: none; }
+@media (min-width: 48rem) {
+  .au-consent { left: auto; right: var(--gutter); bottom: 1.25rem; width: 22rem; padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--line-2); }
+}
+.au-consent-open { background: none; border: 0; padding: .6rem 0; min-height: 2.75rem; font: inherit; font-size: .92rem; color: var(--paper-2); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .au-consent { transition: none; } }
+/* Consent card widths that clear the hero ticket */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-consent { width: 20.5rem; } }
+@media (min-width: 64rem) and (max-width: 89.99rem) { .au-consent { width: 18rem; } }
+@media print { .au-consent, .au-plate, .au-sticky, .au-form-wrap, .head-cta { display: none !important; } }

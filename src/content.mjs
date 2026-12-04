@@ -4,7 +4,8 @@
 export const site = {
   url: 'https://adriancapraru.com',
   name: 'Adrian Capraru',
-  email: 'adriancapraru27@gmail.com',
+  email: 'hello@adriancapraru.com',
+  bookingUrl: 'https://cal.com/adriancapraru/pre-audit',
   hook: 'Most AI projects in finance die between the demo and the audit. Adrian builds the ones that survive both.',
   identity: 'Head of AI & Automation who takes AI systems for finance and accounting from first commit to production, then runs them, with the controls a regulator and a finance director expect.',
   title: 'Head of AI & Automation. Finance AI from first commit to production.',
@@ -1237,7 +1238,360 @@ export const partners = {
     { q: 'Where does client data live, and who can see it?', a: 'EU-hosted infrastructure by default, least-privilege API access, no model training on client documents, an audit log of every action and retention rules agreed in writing. A data processing agreement is signed before the build.' },
     { q: 'Do our staff need technical skills?', a: 'No. Staff approve, review exceptions and use the assistant. Build, tests and monitoring stay with Adrian. The team session and the academy cover day-to-day use.' },
     { q: 'What does the EU AI Act mean for us?', a: 'Mostly lighter duties: AI literacy for staff and transparency when clients interact with AI. Higher-risk uses such as screening job applicants or scoring creditworthiness carry heavier duties from December 2027. Discovery shows which bucket each use sits in.' },
-    { q: 'How is it priced?', a: 'Per partner, after discovery: a margin on resold work, a revenue share or a monthly fee, set once a pilot has produced real numbers.' },
+    { q: 'How is it priced?', a: 'Direct-to-builder at EUR 45/hr (EUR 360/day, EU VAT, zero agency markup), or fixed-price milestones starting with a EUR 450 10-hour Paid Audit after a free 30-minute Technical Pre-Audit.' },
     { q: 'Where do you work?', a: 'Remotely, with partners in Europe, the UK, North America and beyond, on Eastern European Time with long overlap both ways. Irish statutory rules are already encoded as software; rules for other countries are scoped per partner.' },
   ],
+};
+
+// Ad landing page /automation (research/21-ads-strategy-and-landing-brief.md, plus Adrian's direction of 3 Dec 2026).
+// Audience: non-technical owners and managing partners, mostly on a phone. Owner language only: hours, invoices chased, quotes
+// sent, clients answered, staff freed. Never in copy: workflow, n8n, Make, Zapier, webhook, API, LLM, agentic. Tools named only
+// when the owner would recognise them (Outlook, Gmail, Xero, QuickBooks, HubSpot, Shopify, Excel). Geo-neutral, English only.
+// Story order (Adrian): problem, why lean wins, proof, regulated work, safety, data, recognition, why one operator, the free fix,
+// what happens after, FAQ, form. Facts only from brief s. 3 and verbatim reviews in testimonials (above).
+// Never: Adrian in the first person, prices for Adrian's work, comparisons with agencies or competitors, client or partner names.
+export const automation = {
+  // Booking: POST target for the qualifying form. Empty = no backend yet: the form validates, then shows the
+  // "booking opens in January" state (payload logged to the console on localhost, mailto fallback elsewhere).
+  // Set it once a form or calendar backend exists; it receives JSON: name, email, site, team, task, estimate, variant, page, utm, ts.
+  // Since 4 Dec 2026: the ac-site-api Worker (website/analytics-worker, POST /lead): validates, stores in D1, alerts the admin app.
+  formEndpoint: 'https://ac-site-api.clearwake-store.workers.dev/lead',
+  // Calendar embed: none chosen yet. The slot after a successful submit is marked data-calendar-slot in the page; the booking
+  // tool's on-page confirmation calls window.acBookingConfirmed(), which fires the booking_confirmed event.
+  calendar: null,
+  // Ad and analytics tags: EMPTY on purpose. Nothing third-party loads while these are empty. When filled (after Adrian's yes and a
+  // Google-certified CMP decision, research 24 s.3c), the page loads the Google tag only after consent is granted.
+  tags: { adsTagId: '', ga4Id: '' },
+  // Consent banner (Consent Mode v2 Basic: ad_storage, ad_user_data, ad_personalization, analytics_storage denied by default).
+  // A Google-certified CMP may replace it before launch (research 24 s.3c).
+  consent: {
+    h: 'Cookies for ad measurement',
+    p: 'With your OK, this page measures which ads bring enquiries. Nothing is stored for that until you choose, and the choice can be changed at any time.',
+    accept: 'Accept',
+    reject: 'Reject',
+    reopen: 'Cookie choices',
+  },
+  title: 'One task automated free',
+  description: 'A free 30-minute audit, then one task automated free, up to four hours of build, inside the tools your business already uses. Every step logged, a person approves anything risky, and the monthly running cost is written down first. For teams of 5 to 80.',
+  eyebrow: 'The free fix, for teams of 5 to 80',
+  // "Keep it," never splits across lines (no-break space): the italic accent reads as one phrase. em counts words split on spaces.
+  h1: 'Get one task automated free. Keep it, no commitment.',
+  em: 3,
+  sub: 'A free 30-minute audit, then one task built free, up to four hours. Every step logged, a person approves anything risky, and the monthly running cost is written down before the build starts.',
+  subShort: 'A 30-minute audit first, every step logged, and a person approves anything risky.',
+  cta: 'Book the free audit',
+  micro: ['You keep what is built', 'Running cost in writing first', 'One free fix per company'],
+  // Hero visual: rendered loops (no footage of people or calls), one per ad group. Files: /video/automation-hero-<key>.mp4|webm,
+  // first-frame posters /img/automation-hero-<key>-poster-<w>.webp|jpg and full renders /img/automation-hero-<key>-still-<w>.
+  // sync = seconds into the 7.33 s loop (24 fps) when the ticket steps light: [read, draft, sign-off, done]. The sign-off lands on
+  // the loop's orange flare, measured with ffmpeg on 3 Dec 2026 (orange pixel energy per frame, r > g > b, in the glow area):
+  // default = the stack's edge line, rise from 2.58 s, 75% at 2.79 s, peak 2.92 to 3.17 s; one flare per loop.
+  // accountants = the glow walks the folder row (folders 5, 6, 1, 2, 3, 4 peak near 1.0, 2.2, 3.3, 4.3, 5.4, 6.9 s); the sign-off
+  // uses folder 3, mid-row and clear of the ticket on every layout: rise 5.08 s, peak 5.25 to 5.58 s.
+  // orders = brightness at the nozzle tip, local peak 3.00 to 3.08 s, rise from 2.67 s.
+  media: {
+    default: { alt: 'Rendered illustration: blank sheets spiral through the air and settle onto a squared stack whose edge line glows orange as each one lands', sync: [0.7, 1.7, 2.79, 3.25] },
+    accountants: { alt: 'Rendered illustration: receipts arc into a row of glass folders, and the folder that receives one lights orange', sync: [2.4, 3.6, 5.17, 5.6] },
+    orders: { alt: 'Rendered illustration: a 3D printer nozzle lays a glowing orange line of filament onto a part', sync: [1.0, 2.0, 2.96, 3.4] },
+  },
+  // Hero job ticket: an illustrative run, labelled "Example run" on the page.
+  ticket: {
+    id: 'Run 0142',
+    name: 'Quote to invoice',
+    steps: [
+      ['09:14:02', 'Order email read', 'Inbox'],
+      ['09:14:05', 'Invoice drafted from quote', 'AI draft'],
+      ['09:16:40', 'Approved by a person', 'Sign-off'],
+      ['09:16:41', 'Invoice sent from Xero', 'Done'],
+    ],
+  },
+  // Message match for Google Ads ad groups: /automation/?g=<key> (research/22-buyer-personas-and-keywords.md s.6, 3 Dec 2026).
+  // H1 and sub copied from the s.6 table. Each variant also sets the proof shown first (keys from the proof pool below), the
+  // proof heading (label, optional) and the CTA label. An inline script swaps them before first paint. enabled:false keeps a
+  // variant built but off: its ?g= value falls back to the default page, like any unknown value. em = how many closing words
+  // of the H1 are set in the accent italic. subShort = the one line shown under the H1 on phones (first clause of the sub).
+  variants: {
+    // Live, lead: accounting and bookkeeping practices (persona 1).
+    accountants: {
+      enabled: true,
+      h1: 'Stop chasing clients for paperwork.', em: 2,
+      sub: 'A free 30-minute audit, then one practice task automated free, up to four hours. Client data stays private, and a person approves anything sent to a client.',
+      eyebrow: 'The free fix, for practices of 5 to 80',
+      subShort: 'A free 30-minute audit, then one practice task automated free.',
+      results: ['clients', 'factory', 'regulated'],
+      problem: 'Clients send records late, bills get retyped into Xero, and the same deadline questions come in every week. None of it is billable, and most of it lands on the people who should be serving clients.',
+      cta: 'Book the free practice audit',
+      media: 'accountants',
+      // Hero job ticket for this variant: the research 22 persona 1 fix (missing-records chaser). Illustrative, labelled "Example run".
+      ticket: { name: 'Missing records chaser', steps: [
+        ['09:14:02', 'Client checklist read', 'Practice sheet'],
+        ['09:14:06', 'Chase email per client', 'AI draft'],
+        ['09:16:40', 'Batch approved', 'Sign-off'],
+        ['09:16:41', 'Sent from Outlook', 'Done'],
+      ] },
+    },
+    // Live, backup: made-to-order businesses and small manufacturers, also independent online shops (personas 3 and 5).
+    orders: {
+      enabled: true,
+      h1: 'Orders, quotes and invoices that run without you.', em: 3,
+      sub: 'Built and proven in a factory first: about 80% of non-physical work automated. One task built free, up to four hours, and the running cost written down first.',
+      subShort: 'Built and proven in a factory first. One task built free.',
+      results: ['factory', 'clients', 'regulated'],
+      problem: 'Quotes typed twice, orders copied from one system to the next, invoices chased by hand. None of it makes or ships anything, and most of it lands on the people who should be serving customers.',
+      cta: 'Book the free 30-minute audit',
+      media: 'orders',
+    },
+    // Built, off until the owner switches it on: trades and field services (persona 2).
+    trades: {
+      enabled: false,
+      h1: 'Quotes out the same day, not at 10pm.', em: 3,
+      sub: 'A free 30-minute audit, then one admin task automated free, up to four hours: quotes, invoices or chasing. Nothing reaches a customer without your tap.',
+      subShort: 'A free 30-minute audit, then one admin task automated free.',
+      results: ['factory', 'clients', 'regulated'],
+      cta: 'Book the free 30-minute audit',
+    },
+    // Phase 2, off: small law firms (persona 4).
+    law: {
+      enabled: false,
+      h1: 'Less admin per matter. Client data stays in your control.', em: 4,
+      sub: 'Intake, AML document requests and engagement letter drafts, with a solicitor approving every step. One task built free, up to four hours.',
+      subShort: 'Intake and engagement letter drafts, a solicitor approving every step.',
+      results: ['regulated', 'clients', 'factory'],
+      cta: 'Book the free confidential audit',
+    },
+  },
+
+  // 01 The owner's problem
+  problem: {
+    h: 'Admin eats the week',
+    intro: 'Quotes typed twice, invoices chased by hand, the same client questions answered again, Monday lost to spreadsheets. None of it grows the business, and most of it lands on the people who should be serving clients.',
+    aiNote: 'The AI inside each fix is a current Claude-class model, working in the tools your team already uses.',
+  },
+  blocks: [
+    { no: 'A-01', h: 'Every enquiry logged and followed up', before: 'Enquiries sit in a shared inbox until someone has time to copy names, companies and needs into HubSpot.', after: 'Each enquiry is read, the contact and the deal appear in HubSpot, and the owner gets a one-line summary.', proof: 'Built and running for a client. The figures are in Results above.' },
+    { no: 'A-02', h: 'Quote to invoice, without retyping', before: 'A won quote is retyped into Xero or QuickBooks, line by line, sometimes days later.', after: 'An approved deal becomes an invoice with the right company, currency and VAT, and every invoice is logged.', proof: 'Running in a client business across 3 companies. The figures are in Results above.' },
+    { no: 'A-03', h: 'Client replies, drafted for approval', before: 'Client questions wait until someone has time to write the same answers again.', after: 'AI drafts each reply from your own past answers and policies. A person approves or edits it before anything is sent.', proof: 'Nothing goes out without a person saying yes.' },
+    { no: 'A-04', h: 'Monday numbers, on one page', before: 'The week starts with exports, an Excel sheet and an hour of copy and paste.', after: 'A one-page summary of last week\'s numbers arrives on Monday morning, from the tools already in use.', proof: 'Read-only: it reads your figures and changes nothing.' },
+    { no: 'A-05', h: 'Answers from your own documents', before: 'Answers are buried in thousands of PDFs, emails and contracts, found by searching folders by hand.', after: 'Staff ask a question in plain words and get an answer with the source document attached, from an AI that runs on your own hardware.', proof: 'Running for an accountancy firm, with nothing leaving the building.' },
+  ],
+  // 02 What it costs (calculator)
+  calc: { weeks: 46, h: 'What one task costs a year', intro: 'Four numbers about one repetitive task. The assumptions are printed next to the result.' },
+
+  // 03 Why lean wins: the thesis
+  lean: {
+    h: 'How a factory got to about 80% automated',
+    p: 'At 3Descu every quote went through the owner, until quoting ran on its own. Orders, invoices and customer messages followed, until about 80% of the non-physical work ran without retyping. Not by cutting people: by taking the retyping, the chasing and the copy and paste off them.',
+    fig: ['~80%', 'of the factory\'s non-physical work automated: quotes, orders, invoices and customer messages'],
+    lessons: 'What it taught',
+    // [CONFIRM basis with Adrian] Rendered as the section's lead claim. Basis on the page: 5 to 200+ printers, about 80% of the
+    // factory's office work automated. Adrian asked for "20x productivity"; the exact basis (output per office person) needs his OK.
+    claim20x: 'At 3Descu that meant about 20 times the output per person in the office.',
+    points: [
+      ['Work runs on its own', 'Quotes, orders, invoices and replies move without anyone retyping them.'],
+      ['People keep the judgement', 'Staff spend their hours on clients, sales and decisions, and sign off what matters.'],
+      ['Costs stay flat as volume grows', 'Twice the orders does not need twice the office.'],
+    ],
+  },
+
+  // 01 Results, right after the hero: the track record. Facts only from the home page, content.mjs and resume.json; client
+  // systems link to their existing /work/ case studies. Each ?g= variant leads with its own group (variants[].results).
+  // Never name the accountancy firm on this page. more = an optional expander (2 to 4 lines from the case study) before the link.
+  results: {
+    h: 'Results, on the record',
+    intro: 'Before the offer, the record behind it. Figures from public filings, a regulator\'s register and client records.',
+    groups: [
+      {
+        key: 'factory', tag: 'The factory', h: '3Descu, founded in 2022 with five 3D printers in an apartment',
+        figs: [
+          ['5 to 200+', '3D printers, now one of the largest 3D printing factories in Eastern Europe'],
+          ['65x', 'turnover in three years, at a 57% net margin'],
+          ['2,000+', 'orders to 30 countries, with zero ad spend for almost three years'],
+        ],
+        src: 'Founder. Public filings 2022 to 2025 and the order ledger',
+        more: ['An EU start-up grant and five 3D printers in 2022.', 'Today an ISO 9001:2015 certified company with buyers in 26 of the 27 EU member states.', 'Quotes, orders, invoices and customer messages run on its own systems.'],
+        link: { href: '/work/3d-printing-factory-platform-mcp-server/', l: 'Read how the factory was built' },
+      },
+      {
+        key: 'clients', tag: 'Client systems', h: 'Running in client businesses today',
+        items: [
+          { fig: '212+', l: 'invoices raised from HubSpot into Xero across 3 companies and 4 currencies, under signed approvals, live since April 2026', link: { href: '/work/hubspot-to-xero-multi-entity-invoicing/', l: 'See the case' } },
+          { fig: '99.8%', l: 'field accuracy of an AI bills reader for an accountancy practice, 428 of 429 fields on a test set, posting to Xero', link: { href: '/work/accountancy-saas-live-in-10-days/', l: 'See the case' } },
+          { fig: '107/107', l: 'Xero prepayment journals for a tour operator matched the bookkeeper\'s own entries before go-live', link: { href: '/work/xero-prepayment-journals-automation/', l: 'See the case' } },
+          { fig: '10,000+', l: 'documents an accountancy firm\'s staff can ask questions of, with a private AI that never leaves the building', link: { href: '/work/private-ai-search-engine-offline-rag/', l: 'See the case' } },
+          { fig: '30 days', l: 'of follow-up by an AI sales assistant that qualifies new leads and logs them in HubSpot. The client hired again.' },
+        ],
+        src: 'Client records; clients are described by type, not name',
+        link: { href: '/work/', l: 'All case studies' },
+      },
+      {
+        key: 'regulated', tag: 'Regulated FinTech', h: 'COO of an EU-regulated crowdfunding platform',
+        figs: [
+          ['4th', 'EU crowdfunding licence in Romania, and the 2nd for real estate, March 2024'],
+          ['45 to 8', 'minutes for a new investor to sign up, identity and anti-money-laundering checks included'],
+          ['2022', 'Investment Tech of the Year, Europe FinTech Awards, with the InRento team'],
+        ],
+        src: 'ASF register; a company award',
+        more: ['Three years as COO of a regulated real-estate crowdfunding platform.', 'Automated identity and anti-money-laundering onboarding and the investor-protection flows.', 'Licence granted in March 2024 after the authorisation and audit.'],
+        link: { href: '/work/eu-crowdfunding-licence-asf-authorisation/', l: 'Read the licence case study' },
+      },
+    ],
+    creds: [
+      ['Upwork', 'Top Rated, 100% Job Success'],
+      ['Certifications', '20, across AI, FinTech, cloud and automation'],
+      ['Press', '10 articles in one week about the factory'],
+    ],
+    press: { text: 'One of the largest 3D printing factories in Eastern Europe', who: 'Romania Journal, October 2026, about 3Descu' },
+  },
+  // Where "See Adrian's full experience" points: the career path on the home page (same tab).
+  experience: { href: '/#roles-h', l: 'See Adrian\'s full experience', short: 'Experience' },
+  // Story: the one-line bridge that closes each chapter and leads into the next (neutral voice).
+  bridge: {
+    results: 'Every one of those systems started as one repetitive task. That is where most teams are today.',
+    problem: 'The factory had the same problem. This is how it ended.',
+    lean: 'The same method, applied to one task of yours, free.',
+    fix: 'Built like this, it has to be safe. It is.',
+    safety: 'Safety needs someone who has done it under a regulator.',
+    why: 'And what it costs to run, before anything is built.',
+    after: 'So the free fix carries no risk at all.',
+  },
+
+  // 06 Safety, always
+  safety: {
+    h: 'Safety, always',
+    intro: 'Nothing is sent, paid or changed outside the rules you set, and anything risky waits for a person.',
+    items: [
+      ['A person approves anything risky', 'Money, clients and records change only after a person says yes.'],
+      ['Every action logged', 'What was read, what the AI drafted, who approved it and what was sent, each with its time.'],
+      ['Nothing sent without rules', 'Limits on amounts, recipients and wording are set with you, in writing, before the first run.'],
+    ],
+  },
+  log: [
+    ['09:14:02', 'read', 'Order email from the shared inbox'],
+    ['09:14:05', 'draft', 'Invoice drafted from the accepted quote'],
+    ['09:14:05', 'hold', 'Waiting for sign-off: total over the set limit'],
+    ['09:16:40', 'approve', 'Approved by a person, one line edited'],
+    ['09:16:41', 'send', 'Invoice sent from Xero, recorded once'],
+    ['09:16:41', 'done', 'Run closed: 4 steps, 1 sign-off, 0 errors'],
+  ],
+
+  // 07 Data
+  data: {
+    h: 'Your data stays yours',
+    items: [
+      ['An EU-hosted server', 'Your automations run there. AI processing runs in an EU region where the business requires it, at about 10% more on AI cost.'],
+      ['Your accounts, your data', 'What is built runs in accounts in your company\'s name.'],
+      ['Not used to train AI', 'Client data is not used to train AI models, under the AI provider\'s commercial terms.'],
+      ['Access removed on request', 'Any access given for the build is removed when you ask.'],
+      ['A data processing agreement', 'A GDPR data processing agreement is available before any access.'],
+      ['Private AI for sensitive files', 'For confidential documents, an AI that runs offline on your own hardware.'],
+    ],
+  },
+
+  // Reviews (quotes: verbatim, from testimonials above; never invented). Credentials and press live in Results.
+  recognition: {
+    h: 'What clients say',
+    // Upwork review ids from testimonials; labels describe the job in owner language.
+    quotes: [['nicolas', 'Upwork client, automation set-up'], ['travel', 'Travel agency, HubSpot and WhatsApp automation'], ['media-1', 'App and media brand, AI production line']],
+  },
+
+  // Why work with Adrian: one line and one proof each. Neutral voice; no comparison with anyone on price.
+  why: {
+    h: 'Why work with Adrian',
+    intro: 'One senior operator from the first call to the running system.',
+    reasons: [
+      ['An operator, not a reseller', 'Built and ran a factory on its own automation before building for clients.', 'Founder of 3Descu, an ISO 9001:2015 certified company'],
+      ['Regulated-company habits', 'Ran an EU-regulated platform as COO and presented its controls to the regulator.', 'Lead on the licence authorisation and audit'],
+      ['Every step on the record', 'Every build is logged, risky actions wait for a person, and the accounts and code stay in your company\'s name.', 'Every finance write carries an approval and an audit trail'],
+      ['Lean by design', 'Hosting and AI usage sized to the task, with the monthly running cost written down before the build.', 'The bills reader posts to Xero for under one cent a document'],
+      ['One senior person throughout', 'The audit call, the build and the support are done by the same person, with no hand-offs.', '12 of 12 rated Upwork contracts five stars; one client hired four times'],
+      ['Proven pieces, reused', 'Quoting, invoicing, inbox and sign-off systems already running are reused, so delivery is faster.', 'A 20-module client platform, first commit to live in 10 days'],
+    ],
+  },
+
+  // Who builds it (inside the Why chapter): the founder, the one-line promise and a short factual path
+  operator: {
+    lead: 'The person on the audit call is the person who builds the fix.',
+    bio: 'Adrian Capraru was COO of an EU-regulated FinTech platform, then founded 3Descu and automated most of its office work. He now builds AI systems for finance teams and owner-led businesses, with clients and customers in 32+ countries.',
+    img: { alt: 'Adrian Capraru, founder', caption: 'Fig. 02, Adrian Capraru, founder' },
+  },
+
+  // 10 The free fix
+  steps: [
+    { k: 'Day 0, 30 minutes', h: 'A free audit call', p: 'A walk through where the hours go. Together, one task is picked: the one that costs the most time and is safe to automate.' },
+    { k: 'Up to 4 hours of build', h: 'One task, built free', p: 'Built inside the tools your team already uses, logged from the first run, with a sign-off step where it matters. You keep it.' },
+    { k: 'In writing', h: 'A written note', p: 'What else is worth automating, what is not, and the monthly running cost of each, so the next decision is yours.' },
+  ],
+  conditions: [
+    ['Who', 'Businesses in Ireland and the UK with a team of 5 to 80'],
+    ['On the call', 'An owner, partner or manager who can say yes'],
+    ['How many', 'One free fix per company'],
+    ['Tools', 'Ones you already use, such as Outlook, Gmail, Xero, QuickBooks, HubSpot, Shopify or Excel'],
+    ['Size', 'Up to 4 hours of build. Bigger tasks are priced in writing first, and you can say no'],
+    ['After', 'No paid follow-on is required. You keep what is built'],
+  ],
+  fit: {
+    good: [
+      'The task repeats every day or every week and follows rules a person could write down',
+      'The information already lives in a tool like Outlook, Xero, HubSpot, Shopify or Excel',
+      'A person can check the result in seconds',
+    ],
+    not: [
+      'Tasks that happen a few times a year: the build costs more than it saves',
+      'Judgement calls with no rule behind them',
+      'A process that still changes every month: fix the process first',
+    ],
+  },
+
+  // The no-brainer: risk reversal recap, in writing, then the conditions and the honest fit check
+  nobrainer: {
+    h: 'Nothing to lose',
+    intro: 'What the free fix includes, in writing.',
+    items: [
+      ['A free 30-minute audit', 'Where the hours go, and which task is worth automating first.'],
+      ['One task built free', 'Up to 4 hours of build, inside the tools your team already uses.'],
+      ['You keep it', 'What is built runs in your accounts and stays yours.'],
+      ['No commitment', 'No paid follow-on and no automatic contract.'],
+      ['A fixed price in writing', 'Anything bigger is priced before work starts, and you can say no.'],
+    ],
+  },
+
+  // 11 What happens after
+  after: {
+    h: 'After the free fix',
+    steps: [
+      ['An optional monthly care plan', 'Monitoring, fixes, updates as better AI models arrive, and one new small task each month.'],
+    ],
+  },
+  // Running cost: owner-readable, stack-neutral. Figures from research/22 s.7b and s.7c (Anthropic list prices and the EU
+  // server list price, both read 3 Dec 2026). src = the small-print source line under each figure. A null value would render a
+  // marked "figure pending" cell and a build warning; never ship an unverified number. Re-check prices before each quote.
+  cost: {
+    h: 'Your monthly bill, written down before the build',
+    rows: [
+      { key: 'COST_AI_DRAFTS', item: 'AI email drafts', role: 'Short replies drafted for a person to approve, per 1,000', value: 'About $1 or less', src: 'Claude Haiku 5.5, Anthropic list price, 3 Dec 2026' },
+      { key: 'COST_AI_INVOICES', item: 'AI invoice reading', role: 'One-page invoices read and turned into fields, per 1,000', value: 'About $0.75', src: 'Claude Haiku 5.5, Anthropic list price, 3 Dec 2026' },
+      { key: 'COST_SERVER', item: 'EU server', role: 'Hosting for the automations, in an EU region, excl. VAT', value: 'EUR 5.49 a month' },
+      { key: 'COST_UPKEEP', item: 'Care plan', role: 'Optional: monitoring, fixes and updates', value: 'Quoted in writing' },
+    ],
+    total: { key: 'COST_TOTAL', l: 'a month in infrastructure for a lean setup, before backups and maintenance', value: 'Under EUR 10', src: 'EU server EUR 5.49 excl. VAT, 2,000 drafts and 500 invoice reads on Haiku 5.5; list prices, 3 Dec 2026' },
+    note: 'AI providers bill in US dollars, so AI lines are shown in dollars. Every figure comes from the provider\'s public price list on the date of the quote, and goes into the written quote before any build starts.',
+  },
+
+  faq: [
+    { q: 'Can we not just use ChatGPT or Claude ourselves?', a: 'For writing and quick questions, yes, and it is worth doing. Chatting with AI is the easy part. The work is connecting it safely to your inbox, your invoices and your client records: the right access, a person approving anything risky, a log of every step and a fixed monthly cost. That is what gets built. The AI inside each fix is a current Claude-class model, working in the tools your team already uses.' },
+    { q: 'Who qualifies for the free fix?', a: 'Businesses in Ireland and the UK with a team of 5 to 80, with an owner, partner or manager on the call who can say yes. One free fix per company, inside tools you already use, such as Outlook, Gmail, Xero, QuickBooks, HubSpot, Shopify or Excel.' },
+    { q: 'What do the four hours cover?', a: 'Up to four hours of build for one task: connecting your tools, setting the rules, a sign-off step where it matters and a short handover. A task that needs more is priced in writing first, and you can say no.' },
+    { q: 'Is anything required after the free fix?', a: 'No. There is no paid follow-on and no automatic contract. You keep what is built.' },
+    { q: 'What happens to our data?', a: 'What is built runs in your own accounts, on an EU-hosted server, with AI processing in an EU region where the business requires it. A GDPR data processing agreement is available before any access, client data is not used to train AI models under the AI provider\'s commercial terms, and access is removed when you ask. For confidential files, a private AI can run offline on your own hardware.' },
+    { q: 'Who owns what is built?', a: 'You do: what is built, and the accounts it runs in, stay in your company\'s name.' },
+    { q: 'How does pricing work after the free fix?', a: 'A fixed price in writing before any paid build starts, together with the monthly running cost. The care plan is optional.' },
+    // Research 22 s.3 safe line (Ireland only). Re-check in January 2027. Never imply the free fix or a custom build is grant-funded.
+    { q: 'Is there a grant for this in Ireland?', a: 'Irish small businesses may be able to claim 50% of new off-the-shelf software and its set-up, from EUR 500 to EUR 5,000, through the Local Enterprise Office Grow Digital Voucher, after a Digital for Business project. Conditions apply, custom software is not covered, and eligibility is not guaranteed: check with your LEO before you buy.', link: { href: 'https://www.localenterprise.ie/', l: 'Local Enterprise Office, checked 3 Dec 2026' } },
+  ],
+  form: {
+    h: 'Book the free audit',
+    p: 'Five short questions, then a time for the call. About a minute.',
+    team: ['1 to 4', '5 to 20', '21 to 80', 'More than 80'],
+    privacy: 'Used only to prepare the call. No newsletter, no sharing.',
+  },
 };

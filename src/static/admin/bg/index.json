@@ -1,0 +1,51 @@
+{
+ "generated": "2026-12-04T10:20:24.147Z",
+ "pages": {
+  "/automation/": {
+   "m": {
+    "file": "automation-m.webp",
+    "w": 390,
+    "dh": 18905,
+    "iw": 330,
+    "ih": 16000
+   },
+   "t": {
+    "file": "automation-t.webp",
+    "w": 768,
+    "dh": 16083,
+    "iw": 512,
+    "ih": 10722
+   },
+   "d": {
+    "file": "automation-d.webp",
+    "w": 1440,
+    "dh": 13375,
+    "iw": 720,
+    "ih": 6688
+   }
+  },
+  "/": {
+   "m": {
+    "file": "home-m.webp",
+    "w": 390,
+    "dh": 30869,
+    "iw": 202,
+    "ih": 16000
+   },
+   "t": {
+    "file": "home-t.webp",
+    "w": 768,
+    "dh": 24124,
+    "iw": 509,
+    "ih": 16000
+   },
+   "d": {
+    "file": "home-d.webp",
+    "w": 1440,
+    "dh": 17361,
+    "iw": 720,
+    "ih": 8681
+   }
+  }
+ }
+}

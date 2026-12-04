@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } fr
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { site, mailto, proof, builds, method, principles, pipeline, press, upwork, work, cvArcs, recognition, testimonials, recommendations, partners } from './content.mjs';
+import { site, mailto, proof, builds, method, principles, pipeline, press, upwork, work, cvArcs, recognition, testimonials, recommendations, partners, automation } from './content.mjs';
+import { analytics, privacy } from './analytics.mjs';
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const OUT = join(SRC, '..', 'dist');
@@ -12,7 +13,11 @@ const resume = JSON.parse(readFileSync(join(SRC, 'resume.json'), 'utf8'));
 const UPDATED = resume.meta.lastModified;
 const HAS_PDF = existsSync(join(SRC, 'static', 'cv.pdf'));
 const ver = (f) => createHash('md5').update(readFileSync(join(SRC, 'assets', f))).digest('hex').slice(0, 8);
-const V = { css: ver('site.css'), js: ver('js/main.js') };
+const V = { css: ver('site.css'), js: ver('js/main.js'), auCss: ver('automation.css'), auJs: ver('js/automation.js') };
+// First-party analytics (website/analytics-worker) and consent-gated Clarity / LinkedIn: src/analytics.mjs. AC_ENDPOINT overrides
+// the endpoint for local tests (wrangler dev). Empty endpoint = no tracker; empty ids = no tags.js.
+const AC_E = process.env.AC_ENDPOINT || analytics.endpoint;
+const AC_TAGS = [['clarity', analytics.clarityId], ['linkedin', analytics.linkedinPartnerId]].filter(([, v]) => v).map(([k, v]) => ` data-${k}="${String(v).replace(/[^A-Za-z0-9_-]/g, '')}"`).join('');
 // share images carry a content hash so LinkedIn and others refetch them when they change
 const ogVer = (name) => createHash('sha1').update(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'static', 'og', `${name}.png`))).digest('hex').slice(0, 8);
 
@@ -124,9 +129,13 @@ const preloader = `<div class="preloader" aria-hidden="true"><div class="pre-she
 <p class="pre-note mono">Loading drawing set…</p>
 </div></div>`;
 
-function page({ path, title, description, body, og = 'default', jsonld = [], current, preloadPortrait = false }) {
+// landing: an ad landing page. No preloader, and the header carries the one CTA instead of the site nav.
+// head / css / js: extra head markup, a page stylesheet and a page script (all local, no CDN).
+function page({ path, title, description, body, og = 'default', jsonld = [], current, preloadPortrait = false, landing = null, head = '', css = '', js = '' }) {
   const full = path === '/' ? `${site.name} - ${site.title}` : `${title} - ${site.name}`;
-  const nav = NAV.map(([href, label]) => `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const nav = landing
+    ? `${(landing.links || []).map(([href, label, ev]) => `<a class="head-link" href="${href}"${ev ? ` data-track="${ev}"` : ''}>${esc(label)}</a>`).join('')}<a class="btn btn-primary head-cta" href="${landing.href}" data-cta="header"><span><span class="hc-l" data-cta-l>${esc(landing.cta)}</span><span class="hc-s">${esc(landing.short)}</span></span>${arrow}</a>`
+    : NAV.map(([href, label]) => `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -154,22 +163,25 @@ function page({ path, title, description, body, og = 'default', jsonld = [], cur
 ${preloadPortrait ? `<link rel="preload" as="image" href="/img/portrait-photo-1000.webp" imagesrcset="${IMG('photo')}" imagesizes="${IMG_SIZES}" fetchpriority="high">
 <link rel="preload" as="image" href="/img/portrait-blueprint-1000.webp" imagesrcset="${IMG('blueprint')}" imagesizes="${IMG_SIZES}">
 ` : ''}<link rel="stylesheet" href="/assets/site.css?v=${V.css}">
-<script>(function(r){r.classList.add('js');try{if(!sessionStorage.getItem('ac-seen')&&matchMedia('(prefers-reduced-motion: no-preference)').matches){r.classList.add('is-loading');sessionStorage.setItem('ac-seen','1')}}catch(e){}})(document.documentElement)</script>
+${css ? `<link rel="stylesheet" href="${css}">
+` : ''}${landing ? `<script>(function(r){r.classList.add('js','is-landing');try{sessionStorage.setItem('ac-seen','1')}catch(e){}})(document.documentElement)</script>` : `<script>(function(r){r.classList.add('js');try{if(!sessionStorage.getItem('ac-seen')&&matchMedia('(prefers-reduced-motion: no-preference)').matches){r.classList.add('is-loading');sessionStorage.setItem('ac-seen','1')}}catch(e){}})(document.documentElement)</script>`}
 <script defer src="/assets/vendor/gsap.min.js"></script>
 <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script defer src="/assets/vendor/lenis.min.js"></script>
 <script defer src="/assets/js/main.js?v=${V.js}"></script>
-${jsonld.map(ld).join('\n')}
+${AC_E ? `<script defer src="/assets/js/t.js?v=${ver('js/t.js')}" data-e="${esc(AC_E)}"></script>
+` : ''}${AC_TAGS ? `<script defer src="/assets/js/tags.js?v=${ver('js/tags.js')}"${AC_TAGS}></script>
+` : ''}${js ? `<script defer src="${js}"></script>\n` : ''}${head}${jsonld.map(ld).join('\n')}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-${preloader}
+${landing ? '' : preloader}
 <div class="atmos" aria-hidden="true"><canvas></canvas></div>
 <div class="progress" aria-hidden="true"></div>
 <header class="site-head"><div class="wrap">
 <a class="mark" href="/" aria-label="${esc(site.name)}, home">${MARK}${pixelWord(site.name)}</a>
-<nav class="nav" aria-label="Main">${nav}</nav>
-<p class="clock mono" aria-hidden="true"><span class="lamp"></span>RO <span data-clock>EET</span></p>
+${landing ? nav : `<nav class="nav" aria-label="Main">${nav}</nav>
+<p class="clock mono" aria-hidden="true"><span class="lamp"></span>RO <span data-clock>EET</span></p>`}
 </div></header>
 <main id="main" tabindex="-1">
 ${body}
@@ -266,7 +278,7 @@ const cta = (h, p, n = '') => `<section class="sec cta-sec" aria-labelledby="cta
 ${label(n, 'Contact')}
 <h2 id="cta-h" class="cta-h" data-reveal>${h}</h2>
 <p class="cta-p" data-reveal>${p}</p>
-<div class="ctas">${btn(mailto('Project or role enquiry'), 'Email Adrian', 'primary')}${copyBtn}${btn(mailto('Request for a 30-minute call'), 'Ask for a 30-minute call')}${btn('/cv/', 'Read the CV')}</div>
+<div class="ctas">${btn(site.bookingUrl, 'Book a Free 30-Min Technical Pre-Audit (No Commitment)', 'primary', ' target="_blank" rel="noopener"')}${btn(mailto('Project or partnership enquiry'), 'Email Adrian')}${copyBtn}${btn('/cv/', 'Read the CV')}</div>
 <p class="cta-mail"><a class="ulink" href="${mailto('Project or role enquiry')}">${esc(site.email)}</a></p>
 </div></section>`;
 
@@ -477,7 +489,7 @@ pages.push({
 <div class="hero-copy">
 <h1 id="hero-h"><span class="name mono hero-fade" style="--d:.05s"><span class="lamp"></span>${esc(site.name)}, Head of AI &amp; Automation</span>${split(site.hook, 2)}</h1>
 <p class="lede hero-fade" style="--d:.7s">Founder of 3Descu, one of the largest 3D printing factories in Eastern Europe (Romania Journal): from five 3D printers in an apartment to 200+, turnover x65 in three years, about 80% of non-physical work automated with AI. Two years taking AI from first commit to production for accountancy firms and finance teams, then running it. Six years in regulated FinTech, the last three as COO through an EU licence audit. Clients and customers in 32+ countries on four continents.</p>
-<div class="ctas hero-fade" style="--d:.85s">${btn(mailto('Project or role enquiry'), 'Email Adrian', 'primary')}${btn(mailto('Request for a 30-minute call'), 'Ask for a 30-minute call')}</div>
+<div class="ctas hero-fade" style="--d:.85s">${btn(site.bookingUrl, 'Book a Free 30-Min Technical Pre-Audit (No Commitment)', 'primary', ' target="_blank" rel="noopener"')}${btn(mailto('Project or partnership enquiry'), 'Email Adrian')}</div>
 </div>
 <figure class="portrait hero-fade" style="--d:.2s">
 <div class="frame">
@@ -504,7 +516,7 @@ ${voices}
 ${sec({ id: 'how-h', n: '07', tag: 'Method', h: 'How the work runs', intro: 'Understand the process, ship behind gates, hand over the keys.', inner: methodBlock })}
 ${sec({ id: 'roles-h', n: '08', tag: 'Career path', h: 'From FinTech operator to Head of AI', intro: '6 years in FinTech product and operations, the last three as COO, plus 2 years shipping AI automation in production.', inner: timeline(careerPath, 'A portfolio career since 2022: founder roles run alongside an executive role and client work. Overlaps are deliberate, not inflated dates. <a class="ulink" href="/about/">The full story</a>') })}
 ${sec({ id: 'cert-h', n: '09', tag: 'Credentials', h: `Certifications <span class="cert-count num"${count(String(certs.length))}>${certs.length}</span>`, intro: "From 2022 to 2025: AI and product management, FinTech and cloud, automation and data, leadership and agile, and design. Each one with its credential ID; verify links open the issuer's record.", inner: certWall })}
-${cta('Similar problem, or hiring for this?', 'For a Head of AI or fractional CTO role, AI deployment work with a finance-heavy team, or a fixed-scope project: one email is enough to start.', '10')}`,
+${cta('Bring one manual process to a Free 30-Min Technical Pre-Audit', 'No commitment, no strings attached. Get an honest "automate vs. do not automate" verdict and rough payback math - direct-to-builder at EUR 45/hr (EUR 360/day, EU VAT) with zero agency markup.', '10')}`,
 });
 
 // Work index
@@ -586,7 +598,7 @@ ${sec({ id: 'roles-h', n: '03', tag: 'Career path', h: 'Roles', inner: timeline(
 ${sec({ id: 'edu-h', n: '04', tag: 'Education', h: 'Education', inner: `<ul class="plain" role="list">${resume.education.map((e) => `<li data-reveal>${esc(e.studyType)}, ${esc(e.area)}, ${esc(e.institution)} <span class="muted">(${e.startDate} to ${e.endDate})</span></li>`).join('')}</ul>` })}
 ${sec({ id: 'cert-h', n: '05', tag: 'Credentials', h: `Certifications (${certs.length})`, inner: certList })}
 ${sec({ id: 'comm-h', n: '06', tag: 'Community', h: 'Writing, speaking and community', inner: `<ul class="plain" role="list"><li data-reveal>Author of <a class="ulink" href="https://systemartis.com/blog/shift-to-agentic-chatbots-are-dead">The Shift to Agentic: Why Basic Chatbots Are Dead</a> (Systemartis, 4 March 2026).</li><li data-reveal>Delivered an AI for Accountants session with live demos to the full team (10+ people) of an Irish chartered accountancy firm, and wrote its 8-lesson AI Academy.</li><li data-reveal>Co-authored a 17-lesson Romanian course on P2P and real-estate crowdfunding, and a free 70+ page guide to P2P investing (2019).</li><li data-reveal>Founded and ran a P2P investing community of 2,200+ members.</li><li data-reveal>Three-time guest on the Banii Vorbesc personal-finance podcast.</li><li data-reveal>Languages: Romanian (native), English (fluent).</li></ul>` })}
-${cta('Work together', 'A Head of AI or fractional CTO role, AI deployment work with a finance-heavy team, or a fixed-scope project.', '07')}`,
+${cta('Book a Free 30-Min Technical Pre-Audit', 'Bring one manual workflow eating your team\'s hours. Direct-to-builder at EUR 45/hr (EUR 360/day, EU VAT), or white-label partner delivery for agencies, MSPs, and accounting practices.', '07')}`,
 });
 
 // Press
@@ -681,7 +693,7 @@ pages.push({
     { '@context': 'https://schema.org', '@type': 'Service', name: 'White-label AI and automation division', serviceType: 'White-label or co-branded AI and automation for firms that serve small and mid-size businesses', provider: { '@id': abs('/#person'), '@type': 'Person', name: site.name, url: abs('/') }, areaServed: 'Worldwide', audience: { '@type': 'BusinessAudience', audienceType: 'Accounting practices, agencies, IT and managed-service providers, consultancies, software implementation partners' }, url: abs('/partners/') },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: P.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
   ],
-  body: `${pageHero(P.h, esc(P.lede), `<div class="ctas hero-fade" style="--d:.6s">${btn('/contact/', 'Talk about a partnership', 'primary')}${btn('#runs-h', 'How it runs')}</div>`)}
+  body: `${pageHero(P.h, esc(P.lede), `<div class="ctas hero-fade" style="--d:.6s">${btn(site.bookingUrl, 'Book a Free 30-Min Technical Pre-Audit (No Commitment)', 'primary', ' target="_blank" rel="noopener"')}${btn('#runs-h', 'How it runs')}</div>`)}
 ${sec({ id: 'gets-h', n: '01', tag: 'What you get', h: 'What you get', intro: 'Six things a partner gets from the division, each one already running at the reference firm.', inner: pGets })}
 ${sec({ id: 'runs-h', n: '02', tag: 'Method', h: 'How the partnership runs', intro: 'Discovery, a pilot on real documents, a rollout you can sell, then a handover. No step needs the next one to be signed.', inner: pSteps })}
 ${sec({ id: 'safe-h', n: '03', tag: 'Safeguards', h: 'Safeguards', inner: `<div class="prose"><ul role="list">${P.safeguards.map((x) => `<li data-reveal>${esc(x)}</li>`).join('')}</ul><div class="stakes" data-reveal><p class="mono">Why it matters to you</p><p>${esc(P.stakes)}</p></div></div>` })}
@@ -691,21 +703,328 @@ ${sec({ id: 'faq-h', n: '05', tag: 'FAQ', h: 'Questions partners ask', inner: pF
 ${label('06', 'Contact')}
 <h2 id="cta-h" class="cta-h" data-reveal>Start with one client and one process</h2>
 <p class="cta-p" data-reveal>Send your firm's size, its stack and one client process that costs hours every month. One email is enough to start a discovery session.</p>
-<div class="ctas">${btn('/contact/', 'Go to the contact page', 'primary')}${btn(mailto('Partnership'), 'Email Adrian')}${copyBtn}</div>
+<div class="ctas">${btn(site.bookingUrl, 'Book a Free 30-Min Technical Pre-Audit (No Commitment)', 'primary', ' target="_blank" rel="noopener"')}${btn(mailto('Partnership'), 'Email Adrian')}${copyBtn}</div>
 </div></section>`,
 });
 
 // Contact
 pages.push({
-  path: '/contact/', current: '/contact/', title: 'Contact', description: `Contact ${site.name} about a Head of AI or fractional CTO role, AI deployment work or a fixed-scope project.`,
-  body: `${pageHero('Start with one email', 'Describe the process, the systems involved and what a good outcome looks like.', `<p class="contact-email hero-fade" style="--d:.6s"><a class="ulink" href="${mailto('Project or role enquiry')}">${esc(site.email)}</a></p>
-<div class="ctas hero-fade" style="--d:.75s">${btn(mailto('Request for a 30-minute call'), 'Ask for a 30-minute call', 'primary')}${copyBtn}${btn('/cv/', 'Read the CV')}</div>`)}
-${sec({ id: 'open-h', n: '01', tag: 'Scope', h: 'Open to', inner: `<div class="prose"><ul role="list"><li data-reveal>Head of AI &amp; Automation or Head of AI Operations, including fractional.</li><li data-reveal>AI deployment and forward-deployed engineering roles at finance-tech and AI companies, remote or EU hubs.</li><li data-reveal>Fractional CTO or Head of AI for finance-heavy small and mid-sized companies.</li><li data-reveal>Fixed-scope projects: finance-ops automation, document AI, Xero and HubSpot integrations, MCP servers.</li></ul></div>` })}
+  path: '/contact/', current: '/contact/', title: 'Contact', description: `Book a Free 30-Minute Technical Pre-Audit with ${site.name} or enquire about direct-to-builder AI and finance automation (EUR 45/hr, EU VAT).`,
+  body: `${pageHero('Book a Free 30-Min Technical Pre-Audit', 'No commitment, no strings attached. Bring one manual process eating your team\'s hours and get an honest "automate vs. do not automate" verdict plus rough payback math.', `<p class="contact-email hero-fade" style="--d:.6s"><a class="ulink" href="${mailto('Project or partnership enquiry')}">${esc(site.email)}</a></p>
+<div class="ctas hero-fade" style="--d:.75s">${btn(site.bookingUrl, 'Book a Free 30-Min Technical Pre-Audit (No Commitment)', 'primary', ' target="_blank" rel="noopener"')}${copyBtn}${btn('/cv/', 'Read the CV')}</div>`)}
+${sec({ id: 'open-h', n: '01', tag: 'Scope', h: 'How we can work together', inner: `<div class="prose"><ul role="list"><li data-reveal><strong>Direct-to-builder engineering (EUR 45/hr, EUR 360/day, EU VAT):</strong> finance-ops automation, EU-hosted AI bills readers, Xero/Exact/HubSpot integrations, MCP servers, and full-stack Next.js/Supabase builds with zero agency markup.</li><li data-reveal><strong>White-label B2B2B partner division:</strong> AI and automation delivery under your brand for accounting practices, IT MSPs, and implementation agencies.</li><li data-reveal><strong>EU-sovereign &amp; offline Private AI:</strong> local 30B-class RAG on your own hardware and zero-US-cloud platforms built to survive external pen tests and GDPR/EU AI Act audits.</li><li data-reveal><strong>n8n / Make rescue &amp; graduation:</strong> production hardening (retries, idempotency, alerts) or migrating fragile node graphs into tested TypeScript/Python code.</li></ul></div>` })}
 ${sec({ id: 'where-h', n: '02', tag: 'Location', h: 'Where', inner: `<p data-reveal>Based in Romania, on Eastern European Time (EET). Clients and customers in 32+ countries on four continents; works remotely with teams in Ireland, the UK, DACH, the Nordics, Benelux and the US.</p><ul class="plain" role="list"><li><a class="ulink" href="${site.links.linkedin}" rel="me">LinkedIn</a></li><li><a class="ulink" href="${site.links.github}" rel="me">GitHub</a></li><li><a class="ulink" href="${site.links.upwork}" rel="me">Upwork profile</a></li></ul>` })}`,
 });
 
+// Automation: the ad landing page (research/21 s. 4 and Adrian's story order). One message, one CTA, copy in automation (content.mjs).
+// Mobile first: on a phone the first screen holds the H1, one line, the CTA and the camera loop.
+// Signature: the run log line (time, step, who acted), used only in the hero ticket and the safety section.
+const A = automation;
+const AU_CTA = '#book';
+const cross = '<svg class="nx" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>';
+const plus = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h12M10 4v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>';
+const minus = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>';
+// auText: one pass over the page's visible text (never inside tags, scripts or styles). Hyphenated compounds (AI-first,
+// EU-regulated, 30-minute, anti-money-laundering) never break at the hyphen, and dates never split ("3 Dec 2026", "Oct 2026").
+// ASCII hyphen and a normal no-break space only; no special dash characters.
+const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
+const auText = (html) => html.replace(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>)|([^<]+)/g, (m, tag, text) => tag || text
+  .replace(/([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)/g, '<span class="nw">$1</span>')
+  .replace(new RegExp(String.raw`\b(\d{1,2}) ((?:${MON})[a-z]*) (\d{4})\b`, 'g'), '$1&nbsp;$2&nbsp;$3')
+  .replace(new RegExp(String.raw`\b((?:${MON})[a-z]*) (\d{4})\b`, 'g'), '$1&nbsp;$2')
+  .replace(/\b(\d+) to (\d+)\b/g, '$1&nbsp;to&nbsp;$2'));
+const auSec = ({ id, n, tag, h, intro, inner, cls = '', end = '' }) => `<section class="sec au-sec ${cls}" id="${id}" aria-labelledby="${id}-h"><div class="wrap">
+<header class="sec-head">${label(n, tag)}<h2 id="${id}-h" data-reveal>${h}</h2>${intro ? `<p data-reveal${id === 'problem' ? ' data-problem-intro' : ''}>${intro}</p>` : ''}</header>
+<div class="sec-body">${inner}</div>${end ? `
+<div class="au-end" data-reveal>${end}</div>` : ''}
+</div></section>`;
+// Story: each chapter closes with a bridge line into the next; optional secondary links (expand paths, tracked).
+const bridge = (k, extra = '') => `${extra}${A.bridge[k] ? `<p class="au-bridge">${esc(A.bridge[k])}</p>` : ''}`;
+const xlink = (href, l) => `<a class="au-x" href="${href}" data-track="expand_click" data-target="${href}">${esc(l)}${arrow}</a>`;
+const expLink = (where) => `<a class="btn au-exp" href="${A.experience.href}" data-track="experience_click" data-target="${where}"><span>${esc(A.experience.l)}</span></a>`;
+const auCta = (where, extra = '') => btn(AU_CTA, `<span data-cta-l>${esc(A.cta)}</span>`, 'primary', ` data-cta="${where}"${extra}`);
+const ticks = (list, cls = 'au-checks') => `<ul class="${cls}" role="list">${list.map(([h, p], i) => `<li data-reveal style="--d:${(i % 3) * 70}ms">${tick}<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></li>`).join('')}</ul>`;
+
+// Message match (?g=): swaps the H1 and the sub lines before first paint; same markup as split(), so the entrance still runs.
+// Variants with enabled:false are left out of the page script, so their ?g= value falls back to the default like any unknown value.
+const auVariants = Object.fromEntries(Object.entries(A.variants).filter(([, v]) => v.enabled !== false).map(([k, v]) => [k, { h1: v.h1, em: v.em, sub: v.sub, subShort: v.subShort || A.subShort, results: v.results || null, problem: v.problem || '', cta: v.cta || A.cta, ticket: v.ticket || null, eyebrow: v.eyebrow || '' }]));
+const auSwap = `<script>(function(){var V=${JSON.stringify(auVariants).replace(/</g, '\\u003c')},g=(new URLSearchParams(location.search).get('g')||'').toLowerCase(),v=Object.prototype.hasOwnProperty.call(V,g)?V[g]:null;
+document.documentElement.dataset.variant=v?g:'default';if(!v)return;window.__auV=v;
+var e=function(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},w=v.h1.split(' '),h=document.getElementById('au-h1');
+h.innerHTML='<span class="split" aria-hidden="true">'+w.map(function(x,i){return'<span class="w'+(i>=w.length-v.em?' em':'')+'"><span style="--i:'+i+'">'+e(x)+'</span></span>'}).join(' ')+'</span><span class="visually-hidden">'+e(v.h1)+'</span>';
+document.querySelector('[data-sub]').textContent=v.sub;document.querySelector('[data-sub-short]').textContent=v.subShort;
+[].forEach.call(document.querySelectorAll('[data-cta-l]'),function(x){x.textContent=v.cta});
+if(v.eyebrow)document.querySelector('[data-eyebrow]').textContent=v.eyebrow;window.__auVariant=g;
+var t=v.ticket,k=document.querySelector('[data-ticket]');if(t&&k){k.querySelector('.au-tk-name').textContent=t.name;[].forEach.call(k.querySelectorAll('.au-tk-steps li'),function(li,i){var r=t.steps[i];if(!r)return;li.querySelector('.au-tk-l').firstChild.textContent=r[1];li.querySelector('.au-tk-k').textContent=r[2];li.querySelector('.au-tk-t').textContent=r[0]})}})()</script>`;
+
+// Hero media: rendered loops only (owner ruling 3 Dec 2026: no footage or stills from calls). Per media key two image sets:
+// "poster" = the loop's first frame (640/960/1280, shown until the loop plays, so there is no jump) and "still" = the full
+// resolution render (640/960/1440, shown with reduced motion, Save-Data, no JS or blocked autoplay, with the ticket complete).
+// The head script picks the key from ?g= (live variants only), sets <html data-media data-still> and preloads the one image
+// set that will paint (fetchpriority high); the inline script after the <video> fills the <picture> and the sources before paint.
+const auMedia = Object.fromEntries(Object.entries(A.variants).filter(([, v]) => v.enabled !== false && v.media).map(([k, v]) => [k, v.media]));
+for (const m of Object.values(auMedia)) if (!A.media[m]) throw new Error(`automation: unknown media "${m}"`);
+const AU_SIZES = '(min-width: 64rem) 56vw, 100vw';
+const AU_SETS = { poster: [640, 960, 1280], still: [640, 960, 1440] };
+for (const k of Object.keys(A.media)) for (const [set, ws] of Object.entries(AU_SETS)) for (const f of [...ws.map((w) => `${w}.webp`), `${ws[2]}.jpg`]) if (!existsSync(join(SRC, 'static', 'img', `automation-hero-${k}-${set}-${f}`))) throw new Error(`automation: missing /img/automation-hero-${k}-${set}-${f}`);
+for (const k of Object.keys(A.media)) for (const x of ['mp4', 'webm']) if (!existsSync(join(SRC, 'static', 'video', `automation-hero-${k}.${x}`))) throw new Error(`automation: missing /video/automation-hero-${k}.${x}`);
+const auHeadMedia = `<script>(function(){var M=${JSON.stringify(auMedia)},Z=${JSON.stringify(AU_SETS)},g=(new URLSearchParams(location.search).get('g')||'').toLowerCase(),k=Object.prototype.hasOwnProperty.call(M,g)?M[g]:'default',c=navigator.connection,st=matchMedia('(prefers-reduced-motion: reduce)').matches||!!(c&&c.saveData),s=st?'still':'poster',b='/img/automation-hero-'+k+'-'+s+'-',l=document.createElement('link'),r=document.documentElement;r.dataset.media=k;r.dataset.still=st?'1':'0';l.rel='preload';l.as='image';l.type='image/webp';l.setAttribute('imagesrcset',Z[s].map(function(w){return b+w+'.webp '+w+'w'}).join(', '));l.setAttribute('imagesizes','${AU_SIZES}');l.setAttribute('fetchpriority','high');document.head.appendChild(l)})()</script>`;
+const auSync = Object.fromEntries(Object.entries(A.media).map(([k, m]) => [k, { sync: m.sync, alt: m.alt }]));
+const tk = A.ticket;
+const auStill = (k) => ({ srcset: AU_SETS.still.map((w) => `/img/automation-hero-${k}-still-${w}.webp ${w}w`).join(', '), src: `/img/automation-hero-${k}-still-1440.jpg` });
+const auHero = `<section class="hero au-hero" aria-labelledby="au-h1"><div class="wrap au-hero-grid">
+<div class="au-hero-copy">
+<p class="au-eyebrow mono hero-fade" style="--d:.05s"><span class="lamp"></span><span data-eyebrow>${esc(A.eyebrow)}</span></p>
+<h1 id="au-h1">${split(A.h1, A.em)}</h1>
+<p class="lede au-sub hero-fade" style="--d:.5s" data-sub>${esc(A.sub)}</p>
+<p class="lede au-sub-short hero-fade" style="--d:.5s" data-sub-short>${esc(A.subShort)}</p>
+<div class="ctas hero-fade" style="--d:.62s">${auCta('hero')}<a class="ulink au-cond-link" href="#conditions">Conditions of the free fix</a></div>
+<ul class="au-micro hero-fade" style="--d:.74s" role="list">${A.micro.map((m) => `<li>${tick}${esc(m)}</li>`).join('')}</ul>
+</div>
+<figure class="au-plate hero-fade" style="--d:.2s" data-sync='${JSON.stringify(auSync).replace(/'/g, '&#39;')}' data-sets='${JSON.stringify(AU_SETS)}'>
+<div class="au-media">
+<picture class="au-pic"><source type="image/webp" sizes="${AU_SIZES}"><img class="au-img" width="1280" height="720" alt="" decoding="async" fetchpriority="high"></picture>
+<video class="au-video" width="1280" height="720" muted loop playsinline autoplay preload="none" aria-hidden="true" tabindex="-1">
+<source data-ext="webm" type="video/webm">
+<source data-ext="mp4" type="video/mp4">
+</video>
+<script>(function(m){var r=document.documentElement,k=r.dataset.media||'default',P=m.parentNode,S=JSON.parse(P.dataset.sync),Z=JSON.parse(P.dataset.sets),i=m.querySelector('.au-img'),so=m.querySelector('source'),v=m.querySelector('video');
+window.__auSet=function(s){var b='/img/automation-hero-'+k+'-'+s+'-';so.srcset=Z[s].map(function(w){return b+w+'.webp '+w+'w'}).join(', ');i.sizes=so.sizes;i.src=b+Z[s][2]+'.jpg';if(s==='still')m.classList.add('is-still')};
+if(S[k])i.alt=S[k].alt;if(r.dataset.still==='1'){window.__auSet('still');v.removeAttribute('autoplay');return}window.__auSet('poster');
+[].forEach.call(v.querySelectorAll('source'),function(x){x.src='/video/automation-hero-'+k+'.'+x.dataset.ext});v.preload='auto';v.load()})(document.currentScript.parentNode)</script>
+<noscript><img class="au-img au-img-ns" src="${auStill('default').src}" srcset="${auStill('default').srcset}" sizes="${AU_SIZES}" width="1280" height="720" alt="${esc(A.media.default.alt)}"></noscript>
+</div>
+<div class="au-ticket" data-ticket>
+<p class="au-tk-top mono"><span>Example run</span><span>${esc(tk.id)}</span></p>
+<p class="au-tk-name">${esc(tk.name)}</p>
+<ol class="au-tk-steps" role="list">${tk.steps.map(([t, l, k], i) => `<li class="is-done${/sign-off|approval/i.test(k) ? ' is-gate' : ''}" style="--i:${i}"><span class="au-tk-dot" aria-hidden="true"></span><span class="au-tk-l">${esc(l)}<span class="au-tk-k mono">${esc(k)}</span></span><span class="au-tk-t mono">${esc(t)}</span></li>`).join('')}</ol>
+<p class="au-tk-foot mono"><span class="au-tk-state" data-tk-state>Logged, 4 of 4</span><span>Cost in writing</span></p>
+</div>
+<figcaption class="mono"><span>Fig. 01, rendered illustration</span><button class="au-pause" type="button" aria-pressed="false" hidden><span>Pause motion</span></button></figcaption>
+</figure>
+</div></section>
+${auSwap}`;
+
+// 01 Problem: where the hours go, before and after
+const auReg = `<ol class="au-reg" role="list">${A.blocks.map((b) => `<li class="au-row" data-reveal>
+<div class="au-row-h"><span class="au-no mono">${esc(b.no)}</span><h3>${esc(b.h)}</h3></div>
+<div class="au-ba"><p class="au-before"><span class="mono">Before</span>${esc(b.before)}</p><span class="au-to" aria-hidden="true">${arrow}</span><p class="au-after"><span class="mono">After</span>${esc(b.after)}</p></div>
+<p class="au-row-proof">${tick}<span>${esc(b.proof)}</span></p>
+</li>`).join('')}</ol>`;
+
+// 02 Calculator: sliders for the thumb, steppers and number fields for precision
+const nIn = ({ id, lab, min, max, step, val, unit, less, more, extra = '' }) => `<div class="au-in" data-in="${id}">
+<div class="au-in-top"><label for="${id}-n" id="${id}-l">${lab}</label></div>
+<div class="au-step"><button class="au-sb" type="button" data-for="${id}" data-dir="-1" aria-label="${less}">${minus}</button><span class="au-nf"><input class="num" type="number" id="${id}-n" name="${id}-n" inputmode="numeric" min="${min}" max="${max}" step="${step}" value="${val}"><span class="au-unit">${unit}</span></span><button class="au-sb" type="button" data-for="${id}" data-dir="1" aria-label="${more}">${plus}</button>${extra}</div>
+<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" aria-labelledby="${id}-l">
+</div>`;
+const h0 = 3 * 4 * A.calc.weeks * 0.5;
+const auCalc = `<div class="au-calc" data-calc data-weeks="${A.calc.weeks}">
+<div class="au-calc-in">
+${nIn({ id: 'c-people', lab: 'People who do the task', min: 1, max: 40, step: 1, val: 3, unit: 'people', less: 'One person fewer', more: 'One person more' })}
+${nIn({ id: 'c-hours', lab: 'Hours each of them spends on it, per week', min: 1, max: 20, step: 1, val: 4, unit: 'hours a week', less: 'One hour less', more: 'One hour more' })}
+${nIn({ id: 'c-rate', lab: 'Hourly cost, wages and overheads', min: 15, max: 150, step: 5, val: 35, unit: 'an hour', less: 'Five less an hour', more: 'Five more an hour', extra: '<label class="visually-hidden" for="c-cur">Currency</label><select id="c-cur" name="c-cur"><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="USD">USD</option></select>' })}
+${nIn({ id: 'c-share', lab: 'Share of that time that gets automated', min: 10, max: 90, step: 10, val: 50, unit: '%', less: 'Ten points less', more: 'Ten points more' })}
+</div>
+<div class="au-calc-out"><div class="au-calc-sticky">
+<p class="mono au-calc-k">Back per year</p>
+<p class="au-calc-fig"><span class="num" data-out="hours">${h0.toLocaleString('en-GB')}</span><span class="au-calc-u">hours</span></p>
+<p class="au-calc-fig is-money"><span class="num" data-out="money">EUR ${(h0 * 35).toLocaleString('en-GB')}</span><span class="au-calc-u">of staff time</span></p>
+<p class="visually-hidden" aria-live="polite" data-out="sr"></p>
+<div class="au-assume"><p class="mono">Assumptions, printed</p><ul role="list"><li>${A.calc.weeks} working weeks a year</li><li data-out="share-l">50% of the task time automated, as set above</li><li>Hourly cost as entered, wages plus overheads</li><li>Running cost and build time not deducted</li></ul></div>
+${auCta('calculator', ' data-estimate')}
+</div></div>
+</div>`;
+
+// Turning point: how the factory got to about 80% automated, and what it taught (20x line: [CONFIRM basis with Adrian])
+const L = A.lean;
+const auLean = `<div class="au-turn">
+<p class="au-turn-fig" data-reveal><span class="num"${count(L.fig[0])}>${esc(L.fig[0])}</span><span class="au-turn-l">${esc(L.fig[1])}</span></p>
+<p class="au-claim" data-reveal><span class="mono au-claim-k">At the factory</span>${esc(L.claim20x)}</p>
+</div>
+<h3 class="au-sub-h" data-reveal>${esc(L.lessons)}</h3>
+<ol class="au-points" role="list">${L.points.map(([h, p], i) => `<li data-reveal style="--d:${i * 80}ms"><span class="mono">${pad(i + 1)}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol>`;
+
+// 01 Results: the track record band. Groups render in the default order; a ?g= variant reorders them before paint.
+const RS = A.results;
+for (const v of Object.values(A.variants)) for (const k of v.results || []) if (!RS.groups.some((g) => g.key === k)) throw new Error(`automation variant: unknown results group "${k}"`);
+const more = (g) => (g.more ? `<details class="au-more"><summary>More on this</summary><ul role="list">${g.more.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
+const resGroup = (g) => `<article class="au-res-g" data-key="${g.key}" data-reveal>
+<header class="au-res-h"><p class="mono">${esc(g.tag)}</p><h3>${esc(g.h)}</h3></header>
+<div class="au-res-b">${g.figs ? `<ul class="au-res-figs" role="list">${g.figs.map(([f, l]) => `<li><span class="fig num"${count(f)}>${esc(f)}</span><span class="au-res-l">${esc(l)}</span></li>`).join('')}</ul>` : ''}${g.items ? `<ul class="au-res-sys" role="list">${g.items.map((x) => `<li><span class="fig num"${count(x.fig)}>${esc(x.fig)}</span><span class="au-res-l">${esc(x.l)}</span>${x.link ? xlink(x.link.href, x.link.l) : '<span></span>'}</li>`).join('')}</ul>` : ''}
+<div class="au-res-foot"><p class="au-src">${tick}<span>${esc(g.src)}</span></p>${more(g)}${g.link ? xlink(g.link.href, g.link.l) : ''}</div></div>
+</article>`;
+const auResults = `<div class="au-res" data-results>${RS.groups.map(resGroup).join('')}</div>
+<div class="au-res-rec" data-reveal><dl class="au-creds">${RS.creds.map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+<blockquote class="au-press"><p>${esc(RS.press.text)}</p><footer class="mono">${esc(RS.press.who)}</footer></blockquote></div>
+<script>(function(v){if(!v||!v.results)return;var l=document.querySelector('[data-results]'),n={};[].forEach.call(l.children,function(e){n[e.dataset.key]=e});v.results.forEach(function(k){if(n[k])l.appendChild(n[k])});if(v.problem)document.querySelector('[data-problem-intro]').textContent=v.problem})(window.__auV)</script>`;
+
+// Why it is safe: the three rules and the run log, then the data rules
+const auSafety = `<div class="au-audit">${ticks(A.safety.items)}
+<figure class="au-log" data-reveal><figcaption class="mono"><span>Example run log</span><span>${esc(tk.id)}, ${esc(tk.name.toLowerCase())}</span></figcaption>
+<ol role="list">${A.log.map(([t, k, l], i) => `<li class="is-${k}" style="--i:${i}"><span class="mono au-log-t">${t}</span><span class="mono au-log-k">${k}</span><span class="au-log-l">${esc(l)}</span></li>`).join('')}</ol></figure>
+</div>
+<div class="au-data" id="data"><h3 class="au-sub-h" data-reveal>${esc(A.data.h)}</h3>
+<dl class="au-kv">${A.data.items.map(([k, v], i) => `<div data-reveal style="--d:${(i % 2) * 60}ms"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`;
+
+// Why Adrian: the founder, six reasons with one proof each, verbatim client reviews, and the experience path
+const RC = A.recognition, O = A.operator, W = A.why;
+const qOf = (id) => { const q = testimonials.find((t) => t.id === id); if (!q) throw new Error(`automation: unknown testimonial "${id}"`); return q; };
+const FOUNDER = [480, 800, 1200];
+const auWhy = `<div class="au-op">
+<figure class="au-op-fig" data-reveal><div class="frame"><picture><source type="image/webp" srcset="${FOUNDER.map((w) => `/img/automation-founder-${w}.webp ${w}w`).join(', ')}" sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 34vw, 92vw"><img src="/img/automation-founder-1200.jpg" width="1200" height="1490" alt="${esc(O.img.alt)}" loading="lazy" decoding="async"></picture><span class="crop k-tl" aria-hidden="true"></span><span class="crop k-tr" aria-hidden="true"></span><span class="crop k-bl" aria-hidden="true"></span><span class="crop k-br" aria-hidden="true"></span></div><figcaption class="mono"><span>${esc(O.img.caption)}</span></figcaption></figure>
+<div class="au-op-copy"><p class="au-op-lead" data-reveal>${esc(O.lead)}</p><p class="au-op-bio" data-reveal>${esc(O.bio)}</p><p class="au-op-act" data-reveal>${expLink('why')}</p></div>
+</div>
+<ol class="au-why" role="list">${W.reasons.map(([h, p, pr], i) => `<li data-reveal style="--d:${(i % 3) * 70}ms"><span class="mono">${pad(i + 1)}</span><h3>${esc(h)}</h3><p>${esc(p)}</p><p class="au-why-pr">${tick}<span>${esc(pr)}</span></p></li>`).join('')}</ol>
+<h3 class="au-sub-h" data-reveal>${esc(RC.h)}</h3>
+<ul class="au-quotes" role="list">${RC.quotes.map(([id, who], i) => { const q = qOf(id); return `<li data-reveal style="--d:${i * 80}ms"><figure><p class="au-q-top mono"><span>Upwork review</span><span class="qc-stars" aria-label="${q.stars} out of 5 stars">${STAR.repeat(q.stars)}</span></p><blockquote><p>${qText(q.text)}</p></blockquote><figcaption>${esc(who)}</figcaption></figure></li>`; }).join('')}</ul>`;
+
+// How it works: three steps
+const auSteps = `<ol class="au-steps" role="list">${A.steps.map((x, i) => `<li data-reveal style="--d:${i * 90}ms"><p class="au-step-n mono"><span>Step ${pad(i + 1)}</span><span>${esc(x.k)}</span></p><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p></li>`).join('')}</ol>`;
+
+// The no-brainer: what the free fix includes, the conditions and the honest fit check
+const NB = A.nobrainer;
+const auNoBrainer = `<ol class="au-nb" role="list">${NB.items.map(([h, p], i) => `<li data-reveal style="--d:${(i % 3) * 70}ms">${tick}<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></li>`).join('')}</ol>
+<div class="au-cond" id="conditions" data-reveal><h3 class="au-cond-h">Conditions of the free fix</h3><dl>${A.conditions.map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
+<div class="au-fit">
+<div class="au-fit-head" data-reveal><h3 class="au-fit-h">Some tasks should not be automated</h3><p>The audit names them, before anything is built.</p></div>
+<div class="au-fit-col is-good" data-reveal><p class="mono">Worth automating</p><ul role="list">${A.fit.good.map((x) => `<li>${tick}<span>${esc(x)}</span></li>`).join('')}</ul></div>
+<div class="au-fit-col is-not" data-reveal><p class="mono">Not worth it, or not yet</p><ul role="list">${A.fit.not.map((x) => `<li>${cross}<span>${esc(x)}</span></li>`).join('')}</ul></div>
+</div>`;
+
+// What it costs to run: the optional care plan and the monthly bill (figures pending until verified)
+const C = A.cost;
+const pending = (key) => `<span class="au-pending mono" title="${key}">Figure pending</span>`;
+const costPending = [...C.rows, C.total].filter((r) => r.value == null).map((r) => r.key);
+if (costPending.length) console.warn(`automation: running-cost figures pending (${costPending.join(', ')}); the page shows "Figure pending" until they are set in content.mjs`);
+const auAfter = `<ol class="au-after-steps" role="list">${A.after.steps.map(([h, p], i) => `<li data-reveal style="--d:${i * 80}ms"><span class="mono">Optional</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol>
+<h3 class="au-bom-h" data-reveal>${esc(C.h)}</h3>
+<div class="au-bom-wrap" data-reveal><table class="au-bom">
+<caption class="mono">Running cost, one automated task</caption>
+<thead><tr><th scope="col">Line</th><th scope="col">What it covers</th><th scope="col">Cost</th></tr></thead>
+<tbody>${C.rows.map((c) => `<tr><th scope="row">${esc(c.item)}</th><td data-l="Covers"><span>${esc(c.role)}</span></td><td data-l="Cost" class="au-bom-p">${c.value == null ? pending(c.key) : esc(c.value)}</td></tr>`).join('')}</tbody>
+<tfoot><tr><th scope="row">Total</th><td colspan="2"><span class="au-bom-total num">${C.total.value == null ? pending(C.total.key) : esc(C.total.value)}</span><span class="au-bom-tl">${esc(C.total.l)}</span>${C.total.src ? `<small class="au-cost-src mono">${esc(C.total.src)}</small>` : ''}${[...new Set(C.rows.map((r) => r.src).filter(Boolean))].map((x) => `<small class="au-cost-src mono">AI lines: ${esc(x)}</small>`).join('')}</td></tr></tfoot>
+</table></div>
+<p class="au-note" data-reveal>${esc(C.note)}</p>`;
+
+const auFaq = `<div class="faq">${A.faq.map((f) => `<details data-reveal><summary>${esc(f.q)}</summary><p>${esc(f.a)}${f.link ? ` <a class="ulink" href="${f.link.href}" rel="noopener">${esc(f.link.l)}</a>` : ''}</p></details>`).join('')}</div>`;
+
+// Ad attribution: captured from the landing URL, kept in sessionStorage for the visit, written into these hidden fields on submit
+// (research 23 s.4). consent_* carry the visitor's Consent Mode choice at submit time.
+const AU_ATTR = ['gclid', 'gbraid', 'wbraid', 'g', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'landing_ts', 'consent_ad_user_data', 'consent_ad_personalization'];
+// Consent banner: a compact bottom sheet, Accept and Reject at equal weight. Hidden until the script finds no stored choice.
+const CS = A.consent;
+const auConsent = `<section class="au-consent" role="region" aria-labelledby="au-consent-h" data-consent hidden>
+<div class="au-consent-in"><div class="au-consent-t"><h2 class="au-consent-h" id="au-consent-h">${esc(CS.h)}</h2><p>${esc(CS.p)}%%AU_PRIVACY_BANNER%%</p></div>
+<div class="au-consent-b"><button class="btn btn-ghost au-consent-btn" type="button" data-consent-choice="denied"><span>${esc(CS.reject)}</span></button><button class="btn btn-ghost au-consent-btn" type="button" data-consent-choice="granted"><span>${esc(CS.accept)}</span></button></div></div>
+</section>`;
+
+// 13 Book: the qualifying form, then the calendar slot
+const F = A.form;
+const fld = (id, lab, input, hint = '') => `<div class="au-f"><label for="${id}">${lab}</label>${hint ? `<p class="au-hint" id="${id}-hint">${hint}</p>` : ''}${input}<p class="au-err" id="${id}-err" hidden></p></div>`;
+const auForm = `<section class="sec au-book" id="book" aria-labelledby="book-h"><div class="wrap au-book-grid">
+<header class="au-book-head">${label('10', 'Book')}<h2 id="book-h" class="cta-h" data-reveal>${esc(F.h)}</h2><p class="cta-p" data-reveal>${esc(F.p)}</p>
+<ol class="au-next" role="list"><li><span class="mono">01</span><span>Send the form</span></li><li><span class="mono">02</span><span>Pick a time for the 30-minute call</span></li><li><span class="mono">03</span><span>One task picked, then built free</span></li></ol>
+<p class="au-book-cond">${tick}<span>No commitment. One free fix per company. <a class="ulink" href="#conditions">Conditions</a>. <button class="au-consent-open" type="button" data-consent-open>${esc(A.consent.reopen)}</button></span></p></header>
+<div class="au-form-wrap">
+<form class="au-form" id="au-form" novalidate data-endpoint="${esc(A.formEndpoint)}" data-mail="${esc(site.email)}" aria-describedby="au-form-note">
+${fld('f-name', 'Name', '<input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" required maxlength="80" aria-describedby="f-name-err">')}
+${fld('f-email', 'Work email', '<input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required maxlength="120" aria-describedby="f-email-hint f-email-err">', 'The address on your company domain')}
+${fld('f-site', 'Company website', '<input id="f-site" name="site" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" enterkeyhint="next" required maxlength="120" placeholder="company.com" aria-describedby="f-site-err">')}
+<fieldset class="au-f au-team"><legend>Team size</legend><div class="au-chips">${F.team.map((t, i) => `<label class="au-chip"><input type="radio" name="team" value="${esc(t)}" required${i === 0 ? ' aria-describedby="f-team-err"' : ''}><span>${esc(t)}</span></label>`).join('')}</div><p class="au-err" id="f-team-err" hidden></p></fieldset>
+${fld('f-task', 'The one task that costs the most time', '<textarea id="f-task" name="task" rows="4" required minlength="12" maxlength="600" enterkeyhint="done" placeholder="Retyping won quotes into Xero, about 5 hours a week…" aria-describedby="f-task-hint f-task-err"></textarea>', 'What it is, and roughly how long it takes each week')}
+<input type="hidden" name="estimate" value=""><input type="hidden" name="variant" value="default">${AU_ATTR.map((n) => `<input type="hidden" name="${n}" value="">`).join('')}
+<div class="au-hp" aria-hidden="true"><label for="f-fax">Fax</label><input id="f-fax" name="fax" type="text" tabindex="-1" autocomplete="off"></div>
+<button class="btn btn-primary au-submit" type="submit"><span>${esc(A.cta)}</span>${arrow}</button>
+<p class="au-form-note" id="au-form-note">${esc(F.privacy)}%%AU_PRIVACY_FORM%%</p>
+<p class="au-status" role="status" aria-live="polite"></p>
+</form>
+<div class="au-done" hidden tabindex="-1">
+<p class="mono au-done-k"><span class="lamp"></span>Request received</p>
+<h3 class="au-done-h">Thanks. The next step is a time for the call.</h3>
+<p class="au-done-p" data-done-msg>Online booking opens in January. The request is saved and a reply with times follows by email.</p>
+<!-- Calendar embed slot: when a booking tool is chosen, render its inline widget here (content.mjs automation.calendar). Booking stays on this page; its confirmation calls window.acBookingConfirmed(), which fires booking_confirmed. -->
+<div class="au-cal" data-calendar-slot><p class="mono">Calendar</p><p>Booking opens in January</p></div>
+</div>
+</div>
+</div></section>`;
+
+pages.push({
+  path: '/automation/', title: A.title, description: A.description,
+  landing: { href: AU_CTA, cta: A.cta, short: 'Free audit', links: [[A.experience.href, A.experience.short, 'experience_click']] },
+  css: `/assets/automation.css?v=${V.auCss}`, js: `/assets/js/automation.js?v=${V.auJs}`,
+  // Consent Mode v2 Basic: everything denied by default, before any tag. No tag is loaded (automation.tags is empty);
+  // trackConversion() only pushes to dataLayer, and only after consent is granted. A stored choice is re-applied here.
+  head: `${auHeadMedia}
+<link rel="preload" href="/assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});
+window.acTags=${JSON.stringify(A.tags)};
+window.acConsent={get:function(){try{return localStorage.getItem('ac-consent')}catch(e){return null}},granted:function(){return window.acConsent.get()==='granted'}};
+(function(c){if(c==='granted'||c==='denied'){var v=c;gtag('consent','update',{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v})}})(window.acConsent.get());
+window.trackConversion=function(name,params){if(!(window.auConsent?window.auConsent.granted():window.acConsent.granted()))return false;window.dataLayer.push({event:'ac_conversion',conversion:name,params:params||{}});return true};</script>
+`,
+  jsonld: [
+    { '@context': 'https://schema.org', '@type': 'Service', name: 'The free fix: one task automated free', serviceType: 'Business process automation for small and mid-size businesses', areaServed: [{ '@type': 'Country', name: 'Ireland' }, { '@type': 'Country', name: 'United Kingdom' }], description: A.description, provider: { '@type': 'Person', '@id': abs('/#person'), name: site.name, url: abs('/') }, audience: { '@type': 'BusinessAudience', audienceType: 'Owner-led businesses with 5 to 80 staff' }, url: abs('/automation/') },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: A.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  ],
+  body: auText(`${auHero}
+${auSec({ id: 'proof', n: '01', tag: 'Results', h: esc(RS.h), intro: esc(RS.intro), inner: auResults, cls: 'au-results', end: bridge('results', `<p class="au-end-act">${expLink('results')}</p>`) })}
+${auSec({ id: 'problem', n: '02', tag: 'The problem', h: esc(A.problem.h), intro: esc(A.problem.intro), inner: `${auReg}<div class="au-calc-wrap" id="calc"><h3 class="au-sub-h" id="calc-h" data-reveal>${esc(A.calc.h)}</h3><p class="au-sub-p" data-reveal>${esc(A.calc.intro)}</p>${auCalc}</div>`, end: bridge('problem') })}
+${auSec({ id: 'lean', n: '03', tag: 'The turning point', h: esc(A.lean.h), intro: esc(A.lean.p), inner: auLean, end: bridge('lean', `<p class="au-end-act">${xlink('/work/3d-printing-factory-platform-mcp-server/', 'Read how the factory was built')}</p>`) })}
+${auSec({ id: 'fix', n: '04', tag: 'How it works', h: 'How the free fix works', intro: 'Three steps, in this order. Nothing to pay for, and no commitment at any point.', inner: auSteps, end: bridge('fix', `<p class="au-end-act"><a class="ulink" href="#book" data-cta="fix-text">Book the free audit</a></p>`) })}
+${auSec({ id: 'safety', n: '05', tag: 'Why it is safe', h: esc(A.safety.h), intro: esc(A.safety.intro), inner: auSafety, end: bridge('safety') })}
+${auSec({ id: 'operator', n: '06', tag: 'Why Adrian', h: esc(W.h), intro: esc(W.intro), inner: auWhy, end: bridge('why') })}
+${auSec({ id: 'after', n: '07', tag: 'What it costs to run', h: esc(A.after.h), inner: auAfter, end: bridge('after') })}
+${auSec({ id: 'nobrainer', n: '08', tag: 'The free fix', h: esc(NB.h), intro: esc(NB.intro), inner: auNoBrainer, end: `<p class="au-end-act">${auCta('nobrainer')}</p>` })}
+${auSec({ id: 'faq', n: '09', tag: 'FAQ', h: 'Questions before booking', intro: 'Anything not answered here is answered on the call. <a class="ulink nw" href="#book">Book the free audit</a>', inner: auFaq })}
+${auForm}
+${auConsent}
+<div class="au-sticky" aria-hidden="true" hidden><span class="au-sticky-l">A free 30-minute audit, then one task built free</span><a class="btn btn-primary" href="${AU_CTA}" tabindex="-1" data-cta="sticky"><span data-cta-l>${esc(A.cta)}</span>${arrow}</a></div>`),
+});
+
+// Privacy notice (src/analytics.mjs privacy). Neutral voice; [CONFIRM ...] items wait for Adrian. Tag rows say whether each
+// third-party tag is configured in this build, so the notice never claims a tag that is not there (or hides one that is).
+{
+  const T = automation.tags || {};
+  const tagRow = (name, who, what, on) => `<tr><th scope="row">${name}</th><td>${who}</td><td>${what}</td><td>${on ? 'Loads only after Accept' : 'Not in use yet'}</td></tr>`;
+  const P = (h, id, n, inner) => sec({ id, n, tag: h, h, inner: `<div class="prose">${inner}</div>` });
+  pages.push({
+    path: '/privacy/', title: 'Privacy notice', description: 'What adriancapraru.com measures, what the enquiry form stores, which tags need consent, how long data is kept and how to use your rights.',
+    body: `${pageHero('Privacy notice', `What this site measures, what the enquiry form keeps, and what needs your consent. Last updated ${esc(privacy.updated)}.`)}
+${P('Who is responsible', 'pv-who', '01', `<p>The controller for personal data on adriancapraru.com is ${esc(privacy.controller)}. Contact for any privacy question or request: <a class="ulink" href="mailto:${site.email}">${site.email}</a>.</p>`)}
+${P('Site measurement without cookies', 'pv-measure', '02', `<p>The site counts visits with its own measurement, run on Cloudflare for this site only. It sets no cookies, does not follow you to other sites and does not build a profile.</p>
+<ul role="list"><li>Pages opened, time on a page while it is visible and in use, how far the page was scrolled and which sections were on screen.</li>
+<li>Clicks: the position on the page and the kind of element clicked (for example a button), used for click maps. Text typed into forms is never recorded here.</li>
+<li>Where the visit came from: the referring website's domain, campaign tags in the link (utm_*), the landing page version (?g=) and whether the link carried a Google Ads click id (yes or no only).</li>
+<li>Device type, browser, operating system, screen size, language and time zone, and page speed measures (LCP, CLS, INP).</li>
+<li>Approximate location from the network: country, region, city and the city's coordinates, as provided by Cloudflare.</li></ul>
+<p>Before you make a choice on the consent banner, or after Reject, the measurement stores and reads nothing on your device: each page view is recorded on its own, not linked to any other page view, and is used only for totals, click maps and the enquiry funnel. After Accept, a random visit id is also kept in the browser tab's session storage (gone when the tab closes), so the pages of one visit can be seen together as one visit; Reject or a later change of mind removes it. The IP address is not stored: it is combined with the browser's user agent and a random value that changes every day and is deleted after two days, used only to count daily unique visitors, so visits cannot be linked across days. With Do Not Track or Global Privacy Control switched on, only a page count is recorded. To switch the measurement off in a browser, open any page with <a class="ulink" href="/?analytics=off">?analytics=off</a> added to the address (<a class="ulink" href="/?analytics=on">?analytics=on</a> switches it back on).</p>
+<p>Purpose and legal basis: understanding how the site is used and which ads bring enquiries, a legitimate interest (Article 6(1)(f) GDPR). Kept for 13 months, then deleted.</p>`)}
+${P('The enquiry form', 'pv-form', '03', `<p>The form on <a class="ulink" href="/automation/">/automation/</a> sends your name, work email, company website, team size, the task you describe and, if used, the calculator estimate. It also sends the page version, the campaign tags and Google Ads click id from the link you arrived on, your ad-measurement choice, and the approximate country and city of the network.</p>
+<p>Purpose: to reply, prepare the call you asked for and keep a record of the enquiry. Legal basis: steps taken at your request before a possible contract (Article 6(1)(b) GDPR) and a legitimate interest in following up an enquiry (Article 6(1)(f)). No newsletter, no sale or sharing of the data.</p>
+<p>If you accepted ad measurement on the page, an enquiry that becomes a qualified call or a client may be reported back to Google Ads as a conversion, using the click id and a one-way (SHA-256) hashed copy of the email address. Without that consent nothing is reported.</p>
+<p>Kept while the enquiry is open and for up to 24 months after the last contact, then deleted, unless it becomes a client relationship. [CONFIRM retention period with Adrian]</p>`)}
+${P('Tags that need your consent', 'pv-tags', '04', `<p>These tags set cookies or similar identifiers and send data to their providers. They load only after you choose Accept on the consent banner, and the choice can be changed at any time with Cookie choices on the page. Rejecting changes nothing else on the site.</p>
+<div class="tbl-wrap"><table class="pv-tbl"><thead><tr><th scope="col">Tag</th><th scope="col">Provider</th><th scope="col">Purpose</th><th scope="col">Status in this build</th></tr></thead><tbody>
+${tagRow('Google tag (Google Ads, Google Analytics 4)', 'Google Ireland Limited', 'Ad conversions and site statistics, Consent Mode v2', T.adsTagId || T.ga4Id)}
+${tagRow('Microsoft Clarity', 'Microsoft Ireland Operations Limited', 'Heatmaps and session recordings', analytics.clarityId)}
+${tagRow('LinkedIn Insight Tag', 'LinkedIn Ireland Unlimited Company', 'Ad conversions and audiences on LinkedIn', analytics.linkedinPartnerId)}
+</tbody></table></div>
+<p>These providers may process data outside the European Economic Area under the EU-US Data Privacy Framework or standard contractual clauses. Their own notices apply to what they do with it.</p>`)}
+${P('Service providers', 'pv-proc', '05', `<p>GitHub (GitHub Pages) hosts the site and keeps technical access logs for security. Cloudflare runs the measurement and form service and its database. Data may be processed outside the European Economic Area under standard contractual clauses or the EU-US Data Privacy Framework.</p>`)}
+${P('Your rights', 'pv-rights', '06', `<p>You can ask for access to your data, correction, deletion, restriction, a copy in a portable format, or object to processing based on legitimate interest, and you can withdraw consent at any time without affecting what happened before. Write to <a class="ulink" href="mailto:${site.email}">${site.email}</a>; requests are answered within one month. You can also complain to a data protection authority, for example ANSPDCP in Romania, the Data Protection Commission in Ireland or the ICO in the United Kingdom.</p>`)}`,
+  });
+}
+
 // 404
 const notFound = page({ path: '/404.html', title: 'Page not found', description: 'This page does not exist.', body: pageHero('This page does not exist', 'The link may be old. The <a class="ulink" href="/work/">case studies</a> and the <a class="ulink" href="/">home page</a> are the best places to continue.') });
+
+// /automation links the privacy notice once a /privacy/ page exists in this build (resolved here, after every page is known).
+{
+  const au = pages.find((p) => p.path === '/automation/'), has = pages.some((p) => p.path === '/privacy/');
+  if (au) au.body = au.body.replace('%%AU_PRIVACY_BANNER%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '').replace('%%AU_PRIVACY_FORM%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '');
+}
 
 // ---------- Write ----------
 rmSync(OUT, { recursive: true, force: true });
@@ -719,6 +1038,9 @@ for (const p of pages) {
 }
 writeFileSync(join(OUT, '404.html'), notFound);
 writeFileSync(join(OUT, '.nojekyll'), '');
+// Admin PWA (src/static/admin): API address, and the tracker without comments (keeps it under 3 KB gzipped)
+writeFileSync(join(OUT, 'admin', 'config.js'), `window.AC_API = ${JSON.stringify(AC_E || '')};\n`);
+writeFileSync(join(OUT, 'assets', 'js', 't.js'), readFileSync(join(SRC, 'assets', 'js', 't.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/^\s+/gm, ''));
 
 // resume.json: the source file plus case studies as projects
 const outResume = { ...resume, projects: work.map((w) => ({ name: w.title, description: w.summary, url: abs(`/work/${w.slug}/`), highlights: w.results.map((r) => `${r.n} ${r.l}`), keywords: w.stack })) };
@@ -758,6 +1080,7 @@ ${work.map((w) => `- [${w.title}](${abs(`/work/${w.slug}/`)}): ${w.summary}`).jo
 - [CV](${abs('/cv/')}): full CV in HTML
 - [resume.json](${abs('/resume.json')}): JSON Resume, the machine-readable source
 - [Press](${abs('/press/')}): ten articles from October 2026
+- [Automation](${abs('/automation/')}): the free fix, a free 30-minute audit and one task automated free for businesses of 5 to 80 people in Ireland and the UK
 - [Partners](${abs('/partners/')}): a white-label or co-branded AI and automation division for firms that serve small and mid-size businesses
 - [Contact](${abs('/contact/')})
 
