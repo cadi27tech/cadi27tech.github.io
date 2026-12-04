@@ -516,7 +516,7 @@ ${voices}
 ${sec({ id: 'how-h', n: '07', tag: 'Method', h: 'How the work runs', intro: 'Understand the process, ship behind gates, hand over the keys.', inner: methodBlock })}
 ${sec({ id: 'roles-h', n: '08', tag: 'Career path', h: 'From FinTech operator to Head of AI', intro: '6 years in FinTech product and operations, the last three as COO, plus 2 years shipping AI automation in production.', inner: timeline(careerPath, 'A portfolio career since 2022: founder roles run alongside an executive role and client work. Overlaps are deliberate, not inflated dates. <a class="ulink" href="/about/">The full story</a>') })}
 ${sec({ id: 'cert-h', n: '09', tag: 'Credentials', h: `Certifications <span class="cert-count num"${count(String(certs.length))}>${certs.length}</span>`, intro: "From 2022 to 2025: AI and product management, FinTech and cloud, automation and data, leadership and agile, and design. Each one with its credential ID; verify links open the issuer's record.", inner: certWall })}
-${cta('Bring one manual process to a Free 30-Min Technical Pre-Audit', 'No commitment, no strings attached. Get an honest "automate vs. do not automate" verdict and rough payback math - direct-to-builder at EUR 45/hr (EUR 360/day, EU VAT) with zero agency markup.', '10')}`,
+${cta('Bring one manual process to a Free 30-Min Technical Pre-Audit', 'No commitment, no strings attached. Get an honest "automate vs. do not automate" verdict and rough payback math - direct EU B2B contract (EU VAT, EET) with zero agency markup.', '10')}`,
 });
 
 // Work index
@@ -598,7 +598,7 @@ ${sec({ id: 'roles-h', n: '03', tag: 'Career path', h: 'Roles', inner: timeline(
 ${sec({ id: 'edu-h', n: '04', tag: 'Education', h: 'Education', inner: `<ul class="plain" role="list">${resume.education.map((e) => `<li data-reveal>${esc(e.studyType)}, ${esc(e.area)}, ${esc(e.institution)} <span class="muted">(${e.startDate} to ${e.endDate})</span></li>`).join('')}</ul>` })}
 ${sec({ id: 'cert-h', n: '05', tag: 'Credentials', h: `Certifications (${certs.length})`, inner: certList })}
 ${sec({ id: 'comm-h', n: '06', tag: 'Community', h: 'Writing, speaking and community', inner: `<ul class="plain" role="list"><li data-reveal>Author of <a class="ulink" href="https://systemartis.com/blog/shift-to-agentic-chatbots-are-dead">The Shift to Agentic: Why Basic Chatbots Are Dead</a> (Systemartis, 4 March 2026).</li><li data-reveal>Delivered an AI for Accountants session with live demos to the full team (10+ people) of an Irish chartered accountancy firm, and wrote its 8-lesson AI Academy.</li><li data-reveal>Co-authored a 17-lesson Romanian course on P2P and real-estate crowdfunding, and a free 70+ page guide to P2P investing (2019).</li><li data-reveal>Founded and ran a P2P investing community of 2,200+ members.</li><li data-reveal>Three-time guest on the Banii Vorbesc personal-finance podcast.</li><li data-reveal>Languages: Romanian (native), English (fluent).</li></ul>` })}
-${cta('Book a Free 30-Min Technical Pre-Audit', 'Bring one manual workflow eating your team\'s hours. Direct-to-builder at EUR 45/hr (EUR 360/day, EU VAT), or white-label partner delivery for agencies, MSPs, and accounting practices.', '07')}`,
+${cta('Book a Free 30-Min Technical Pre-Audit', 'Bring one manual workflow eating your team\'s hours. Direct EU B2B contract (EU VAT, EET) with zero agency markup, or white-label partner delivery for agencies, MSPs, and accounting practices.', '07')}`,
 });
 
 // Press
@@ -709,10 +709,10 @@ ${label('06', 'Contact')}
 
 // Contact
 pages.push({
-  path: '/contact/', current: '/contact/', title: 'Contact', description: `Book a Free 30-Minute Technical Pre-Audit with ${site.name} or enquire about direct-to-builder AI and finance automation (EUR 45/hr, EU VAT).`,
+  path: '/contact/', current: '/contact/', title: 'Contact', description: `Book a Free 30-Minute Technical Pre-Audit with ${site.name} or enquire about direct EU B2B AI and finance automation.`,
   body: `${pageHero('Book a Free 30-Min Technical Pre-Audit', 'No commitment, no strings attached. Bring one manual process eating your team\'s hours and get an honest "automate vs. do not automate" verdict plus rough payback math.', `<p class="contact-email hero-fade" style="--d:.6s"><a class="ulink" href="${mailto('Project or partnership enquiry')}">${esc(site.email)}</a></p>
 <div class="ctas hero-fade" style="--d:.75s">${btn(site.bookingUrl, 'Book a Free 30-Min Technical Pre-Audit (No Commitment)', 'primary', ' target="_blank" rel="noopener"')}${copyBtn}${btn('/cv/', 'Read the CV')}</div>`)}
-${sec({ id: 'open-h', n: '01', tag: 'Scope', h: 'How we can work together', inner: `<div class="prose"><ul role="list"><li data-reveal><strong>Direct-to-builder engineering (EUR 45/hr, EUR 360/day, EU VAT):</strong> finance-ops automation, EU-hosted AI bills readers, Xero/Exact/HubSpot integrations, MCP servers, and full-stack Next.js/Supabase builds with zero agency markup.</li><li data-reveal><strong>White-label B2B2B partner division:</strong> AI and automation delivery under your brand for accounting practices, IT MSPs, and implementation agencies.</li><li data-reveal><strong>EU-sovereign &amp; offline Private AI:</strong> local 30B-class RAG on your own hardware and zero-US-cloud platforms built to survive external pen tests and GDPR/EU AI Act audits.</li><li data-reveal><strong>n8n / Make rescue &amp; graduation:</strong> production hardening (retries, idempotency, alerts) or migrating fragile node graphs into tested TypeScript/Python code.</li></ul></div>` })}
+${sec({ id: 'open-h', n: '01', tag: 'Scope', h: 'How we can work together', inner: `<div class="prose"><ul role="list"><li data-reveal><strong>Direct EU B2B engineering (EU SRL / VAT, EET):</strong> finance-ops automation, EU-hosted AI bills readers, Xero/Exact/HubSpot integrations, MCP servers, and full-stack Next.js/Supabase builds - cost-effective senior delivery with zero agency markup.</li><li data-reveal><strong>White-label B2B2B partner division:</strong> AI and automation delivery under your brand for accounting practices, IT MSPs, and implementation agencies.</li><li data-reveal><strong>EU-sovereign &amp; offline Private AI:</strong> local 30B-class RAG on your own hardware and zero-US-cloud platforms built to survive external pen tests and GDPR/EU AI Act audits.</li><li data-reveal><strong>n8n / Make rescue &amp; graduation:</strong> production hardening (retries, idempotency, alerts) or migrating fragile node graphs into tested TypeScript/Python code.</li></ul></div>` })}
 ${sec({ id: 'where-h', n: '02', tag: 'Location', h: 'Where', inner: `<p data-reveal>Based in Romania, on Eastern European Time (EET). Clients and customers in 32+ countries on four continents; works remotely with teams in Ireland, the UK, DACH, the Nordics, Benelux and the US.</p><ul class="plain" role="list"><li><a class="ulink" href="${site.links.linkedin}" rel="me">LinkedIn</a></li><li><a class="ulink" href="${site.links.github}" rel="me">GitHub</a></li><li><a class="ulink" href="${site.links.upwork}" rel="me">Upwork profile</a></li></ul>` })}`,
 });
 
@@ -806,11 +806,15 @@ if(S[k])i.alt=S[k].alt;if(r.dataset.still==='1'){window.__auSet('still');v.remov
 ${auSwap}`;
 
 // 01 Problem: where the hours go, before and after
-const auReg = `<ol class="au-reg" role="list">${A.blocks.map((b) => `<li class="au-row" data-reveal>
+const auRow = (b) => `<li class="au-row" data-reveal>
 <div class="au-row-h"><span class="au-no mono">${esc(b.no)}</span><h3>${esc(b.h)}</h3></div>
 <div class="au-ba"><p class="au-before"><span class="mono">Before</span>${esc(b.before)}</p><span class="au-to" aria-hidden="true">${arrow}</span><p class="au-after"><span class="mono">After</span>${esc(b.after)}</p></div>
 <p class="au-row-proof">${tick}<span>${esc(b.proof)}</span></p>
-</li>`).join('')}</ol>`;
+</li>`;
+// Phones: long lists fold after the first items (details open in the markup, closed before paint below 48rem)
+const MCLOSE = `<script>(function(){if(matchMedia('(max-width: 47.99rem)').matches)[].forEach.call(document.querySelectorAll('details[data-m-close]'),function(d){d.open=false})})()</script>`;
+const fold = (key, label, inner) => `<details class="au-more au-fold" data-key="${key}" data-m-close open><summary>${esc(label)}</summary>${inner}</details>`;
+const auReg = `<ol class="au-reg" role="list">${A.blocks.slice(0, 3).map(auRow).join('')}</ol>${A.blocks.length > 3 ? fold('problem-rows', `${A.blocks.length - 3} more examples`, `<ol class="au-reg" role="list">${A.blocks.slice(3).map(auRow).join('')}</ol>`) : ''}${MCLOSE}`;
 
 // 02 Calculator: sliders for the thumb, steppers and number fields for precision
 const nIn = ({ id, lab, min, max, step, val, unit, less, more, extra = '' }) => `<div class="au-in" data-in="${id}">
@@ -848,16 +852,17 @@ const auLean = `<div class="au-turn">
 // 01 Results: the track record band. Groups render in the default order; a ?g= variant reorders them before paint.
 const RS = A.results;
 for (const v of Object.values(A.variants)) for (const k of v.results || []) if (!RS.groups.some((g) => g.key === k)) throw new Error(`automation variant: unknown results group "${k}"`);
+const auCount = (f) => (/\d(st|nd|rd|th)\b|\bdays?\b/.test(f) ? '' : count(f));
 const more = (g) => (g.more ? `<details class="au-more"><summary>More on this</summary><ul role="list">${g.more.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
 const resGroup = (g) => `<article class="au-res-g" data-key="${g.key}" data-reveal>
 <header class="au-res-h"><p class="mono">${esc(g.tag)}</p><h3>${esc(g.h)}</h3></header>
-<div class="au-res-b">${g.figs ? `<ul class="au-res-figs" role="list">${g.figs.map(([f, l]) => `<li><span class="fig num"${count(f)}>${esc(f)}</span><span class="au-res-l">${esc(l)}</span></li>`).join('')}</ul>` : ''}${g.items ? `<ul class="au-res-sys" role="list">${g.items.map((x) => `<li><span class="fig num"${count(x.fig)}>${esc(x.fig)}</span><span class="au-res-l">${esc(x.l)}</span>${x.link ? xlink(x.link.href, x.link.l) : '<span></span>'}</li>`).join('')}</ul>` : ''}
+<div class="au-res-b">${g.figs ? `<ul class="au-res-figs" role="list">${g.figs.map(([f, l]) => `<li><span class="fig num"${auCount(f)}>${esc(f)}</span><span class="au-res-l">${esc(l)}</span></li>`).join('')}</ul>` : ''}${g.items ? `<ul class="au-res-sys" role="list">${g.items.map((x) => `<li><span class="fig num"${auCount(x.fig)}>${esc(x.fig)}</span><span class="au-res-l">${esc(x.l)}</span>${x.link ? xlink(x.link.href, x.link.l) : '<span></span>'}</li>`).join('')}</ul>` : ''}
 <div class="au-res-foot"><p class="au-src">${tick}<span>${esc(g.src)}</span></p>${more(g)}${g.link ? xlink(g.link.href, g.link.l) : ''}</div></div>
 </article>`;
 const auResults = `<div class="au-res" data-results>${RS.groups.map(resGroup).join('')}</div>
 <div class="au-res-rec" data-reveal><dl class="au-creds">${RS.creds.map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 <blockquote class="au-press"><p>${esc(RS.press.text)}</p><footer class="mono">${esc(RS.press.who)}</footer></blockquote></div>
-<script>(function(v){if(!v||!v.results)return;var l=document.querySelector('[data-results]'),n={};[].forEach.call(l.children,function(e){n[e.dataset.key]=e});v.results.forEach(function(k){if(n[k])l.appendChild(n[k])});if(v.problem)document.querySelector('[data-problem-intro]').textContent=v.problem})(window.__auV)</script>`;
+<script>(function(v){if(!v||!v.results)return;var l=document.querySelector('[data-results]'),n={};[].forEach.call(l.children,function(e){n[e.dataset.key]=e});v.results.forEach(function(k){if(n[k])l.appendChild(n[k])})})(window.__auV)</script>`;
 
 // Why it is safe: the three rules and the run log, then the data rules
 const auSafety = `<div class="au-audit">${ticks(A.safety.items)}
@@ -865,7 +870,7 @@ const auSafety = `<div class="au-audit">${ticks(A.safety.items)}
 <ol role="list">${A.log.map(([t, k, l], i) => `<li class="is-${k}" style="--i:${i}"><span class="mono au-log-t">${t}</span><span class="mono au-log-k">${k}</span><span class="au-log-l">${esc(l)}</span></li>`).join('')}</ol></figure>
 </div>
 <div class="au-data" id="data"><h3 class="au-sub-h" data-reveal>${esc(A.data.h)}</h3>
-<dl class="au-kv">${A.data.items.map(([k, v], i) => `<div data-reveal style="--d:${(i % 2) * 60}ms"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>`;
+<dl class="au-kv">${A.data.items.slice(0, 3).map(([k, v], i) => `<div data-reveal style="--d:${(i % 2) * 60}ms"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${A.data.items.length > 3 ? fold('data-rows', `${A.data.items.length - 3} more data rules`, `<dl class="au-kv">${A.data.items.slice(3).map(([k, v], i) => `<div data-reveal style="--d:${(i % 2) * 60}ms"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`) : ''}${MCLOSE}</div>`;
 
 // Why Adrian: the founder, six reasons with one proof each, verbatim client reviews, and the experience path
 const RC = A.recognition, O = A.operator, W = A.why;
@@ -897,9 +902,7 @@ const C = A.cost;
 const pending = (key) => `<span class="au-pending mono" title="${key}">Figure pending</span>`;
 const costPending = [...C.rows, C.total].filter((r) => r.value == null).map((r) => r.key);
 if (costPending.length) console.warn(`automation: running-cost figures pending (${costPending.join(', ')}); the page shows "Figure pending" until they are set in content.mjs`);
-const auAfter = `<ol class="au-after-steps" role="list">${A.after.steps.map(([h, p], i) => `<li data-reveal style="--d:${i * 80}ms"><span class="mono">Optional</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('')}</ol>
-<h3 class="au-bom-h" data-reveal>${esc(C.h)}</h3>
-<div class="au-bom-wrap" data-reveal><table class="au-bom">
+const auAfter = `<div class="au-bom-wrap" data-reveal><table class="au-bom">
 <caption class="mono">Running cost, one automated task</caption>
 <thead><tr><th scope="col">Line</th><th scope="col">What it covers</th><th scope="col">Cost</th></tr></thead>
 <tbody>${C.rows.map((c) => `<tr><th scope="row">${esc(c.item)}</th><td data-l="Covers"><span>${esc(c.role)}</span></td><td data-l="Cost" class="au-bom-p">${c.value == null ? pending(c.key) : esc(c.value)}</td></tr>`).join('')}</tbody>
@@ -970,12 +973,12 @@ window.trackConversion=function(name,params){if(!(window.auConsent?window.auCons
   ],
   body: auText(`${auHero}
 ${auSec({ id: 'proof', n: '01', tag: 'Results', h: esc(RS.h), intro: esc(RS.intro), inner: auResults, cls: 'au-results', end: bridge('results', `<p class="au-end-act">${expLink('results')}</p>`) })}
-${auSec({ id: 'problem', n: '02', tag: 'The problem', h: esc(A.problem.h), intro: esc(A.problem.intro), inner: `${auReg}<div class="au-calc-wrap" id="calc"><h3 class="au-sub-h" id="calc-h" data-reveal>${esc(A.calc.h)}</h3><p class="au-sub-p" data-reveal>${esc(A.calc.intro)}</p>${auCalc}</div>`, end: bridge('problem') })}
+${auSec({ id: 'problem', n: '02', tag: 'The problem', h: esc(A.problem.h), intro: esc(A.problem.intro), inner: `<script>(function(v){var e=document.querySelector('[data-problem-intro]');if(v&&v.problem&&e)e.textContent=v.problem})(window.__auV)</script>${auReg}<div class="au-calc-wrap" id="calc"><h3 class="au-sub-h" id="calc-h" data-reveal>${esc(A.calc.h)}</h3><p class="au-sub-p" data-reveal>${esc(A.calc.intro)}</p>${auCalc}</div>`, end: bridge('problem') })}
 ${auSec({ id: 'lean', n: '03', tag: 'The turning point', h: esc(A.lean.h), intro: esc(A.lean.p), inner: auLean, end: bridge('lean', `<p class="au-end-act">${xlink('/work/3d-printing-factory-platform-mcp-server/', 'Read how the factory was built')}</p>`) })}
 ${auSec({ id: 'fix', n: '04', tag: 'How it works', h: 'How the free fix works', intro: 'Three steps, in this order. Nothing to pay for, and no commitment at any point.', inner: auSteps, end: bridge('fix', `<p class="au-end-act"><a class="ulink" href="#book" data-cta="fix-text">Book the free audit</a></p>`) })}
 ${auSec({ id: 'safety', n: '05', tag: 'Why it is safe', h: esc(A.safety.h), intro: esc(A.safety.intro), inner: auSafety, end: bridge('safety') })}
 ${auSec({ id: 'operator', n: '06', tag: 'Why Adrian', h: esc(W.h), intro: esc(W.intro), inner: auWhy, end: bridge('why') })}
-${auSec({ id: 'after', n: '07', tag: 'What it costs to run', h: esc(A.after.h), inner: auAfter, end: bridge('after') })}
+${auSec({ id: 'after', n: '07', tag: 'What it costs to run', h: esc(C.h), intro: esc(A.after.intro), inner: auAfter, end: bridge('after') })}
 ${auSec({ id: 'nobrainer', n: '08', tag: 'The free fix', h: esc(NB.h), intro: esc(NB.intro), inner: auNoBrainer, end: `<p class="au-end-act">${auCta('nobrainer')}</p>` })}
 ${auSec({ id: 'faq', n: '09', tag: 'FAQ', h: 'Questions before booking', intro: 'Anything not answered here is answered on the call. <a class="ulink nw" href="#book">Book the free audit</a>', inner: auFaq })}
 ${auForm}
