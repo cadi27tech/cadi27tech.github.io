@@ -114,7 +114,10 @@ const person = {
     'https://www.botpool.ai/developers/public-profile/adrian-f74673',
     'https://app.gocatalant.com/app/next/expert/profile/22mmew',
     'https://www.sortlist.com/agency/nexflow-digital',
+    'https://clutch.co/profile/nexflow-digital',
+    'https://techbehemoths.com/company/nexflow-digital',
     'https://n8n.io/creators/adriancapraru',
+    'https://github.com/cadi27tech/eu-finance-n8n-templates',
     'https://cal.com/adriancapraru/pre-audit',
     'https://systemartis.com/about-us',
     'https://3descu.com',
@@ -130,7 +133,7 @@ const person = {
   workLocation: { '@type': 'Place', name: 'Remote, Eastern European Time (EET)' },
 };
 const org3descu = { '@type': 'Organization', '@id': abs('/#3descu'), name: '3Descu', legalName: 'TREIDESCUPRINT SRL', url: 'https://3descu.com', founder: { '@id': abs('/#person') }, foundingDate: '2022-06' };
-const orgNexflow = { '@type': 'Organization', '@id': abs('/#nexflow'), name: 'Nexflow Digital', legalName: 'NEXFLOW DIGITAL S.R.L.', vatID: 'RO54427176', url: 'https://adriancapraru.com/', email: `mailto:${site.email}`, founder: { '@id': abs('/#person') }, foundingDate: '2026', sameAs: ['https://www.sortlist.com/agency/nexflow-digital'] };
+const orgNexflow = { '@type': 'Organization', '@id': abs('/#nexflow'), name: 'Nexflow Digital', legalName: 'NEXFLOW DIGITAL S.R.L.', vatID: 'RO54427176', url: 'https://adriancapraru.com/', email: `mailto:${site.email}`, founder: { '@id': abs('/#person') }, foundingDate: '2026', sameAs: ['https://www.sortlist.com/agency/nexflow-digital', 'https://clutch.co/profile/nexflow-digital', 'https://techbehemoths.com/company/nexflow-digital'] };
 
 // Preloader: a drawing sheet that strokes itself in, with a 000 to 100 counter. CSS runs it; JS only drives the counter.
 const preloader = `<div class="preloader" aria-hidden="true"><div class="pre-sheet">
@@ -183,7 +186,7 @@ ${preloadPortrait ? `<link rel="preload" as="image" href="/img/portrait-photo-10
 <link rel="preload" as="image" href="/img/portrait-blueprint-1000.webp" imagesrcset="${IMG('blueprint')}" imagesizes="${IMG_SIZES}">
 ` : ''}<link rel="stylesheet" href="/assets/site.css?v=${V.css}">
 ${css ? `<link rel="stylesheet" href="${css}">
-` : ''}${landing ? `<script>(function(r){r.classList.add('js','is-landing');try{sessionStorage.setItem('ac-seen','1')}catch(e){}})(document.documentElement)</script>` : `<script>(function(r){r.classList.add('js');try{if(!sessionStorage.getItem('ac-seen')&&matchMedia('(prefers-reduced-motion: no-preference)').matches){r.classList.add('is-loading');sessionStorage.setItem('ac-seen','1')}}catch(e){}})(document.documentElement)</script>`}
+` : ''}${landing ? `<script>document.documentElement.classList.add('js','is-landing')</script>` : `<script>(function(r){r.classList.add('js');var f='';try{f=document.referrer?new URL(document.referrer).host:''}catch(e){}if(f!==location.host&&matchMedia('(prefers-reduced-motion: no-preference)').matches)r.classList.add('is-loading')})(document.documentElement)</script>`}
 <script defer src="/assets/vendor/gsap.min.js"></script>
 <script defer src="/assets/vendor/ScrollTrigger.min.js"></script>
 <script defer src="/assets/vendor/lenis.min.js"></script>
@@ -198,7 +201,7 @@ ${landing ? '' : preloader}
 <div class="atmos" aria-hidden="true"><canvas></canvas></div>
 <div class="progress" aria-hidden="true"></div>
 <header class="site-head"><div class="wrap">
-<a class="mark" href="/" aria-label="${esc(site.name)}, home">${MARK}${pixelWord(site.name)}</a>
+<a class="mark" href="/" aria-label="${esc(site.name)}, home">${MARK}${pixelWord(site.name)}${landing ? pixelWord('A Capraru').replace('class="mark-name"', 'class="mark-name mark-name-s"') : ''}</a>
 ${landing ? nav : `<nav class="nav" aria-label="Main">${nav}</nav>
 <p class="clock mono" aria-hidden="true"><span class="lamp"></span>RO <span data-clock>EET</span></p>`}
 </div></header>
@@ -214,12 +217,12 @@ ${body}
 <div class="tb-cell"><span>Scale</span>1:1</div>
 </div>
 <div class="foot-grid">
-<p>Every number on this site comes from a filing, a test log, a live system or a client's written record. Clients are described by type, not name. Updated ${fmt(UPDATED)}. <a class="ulink" href="/resume.json">resume.json</a>, <a class="ulink" href="/llms.txt">llms.txt</a></p>
+<p>Every number on this site comes from a filing, a test log, a live system or a client's written record. Clients are described by type, not name. Updated ${fmt(UPDATED)}.${landing ? '' : ' <a class="ulink" href="/resume.json">resume.json</a>, <a class="ulink" href="/llms.txt">llms.txt</a>'}</p>
 <ul role="list">
-<li><a class="ulink" href="${site.links.linkedin}" rel="me">LinkedIn</a></li>
+${landing && landing.foot ? landing.foot.map(([href, l, ev]) => `<li><a class="ulink" href="${href}"${ev ? ` data-track="${ev}" data-target="footer"` : ''}>${esc(l)}</a></li>`).join('') : `<li><a class="ulink" href="${site.links.linkedin}" rel="me">LinkedIn</a></li>
 <li><a class="ulink" href="${site.links.github}" rel="me">GitHub</a></li>
 <li><a class="ulink" href="${site.links.upwork}" rel="me">Upwork</a></li>
-<li><a class="ulink" href="mailto:${site.email}">Email</a></li>
+<li><a class="ulink" href="mailto:${site.email}">Email</a></li>`}
 </ul>
 </div>
 </div></footer>
@@ -234,10 +237,15 @@ ${body}
 // Split headline: words animate in (CSS only); screen readers get the plain sentence once.
 const split = (text, accentLast = 0) => {
   const words = text.split(' ');
+  // A new sentence inside the headline starts on its own line (.s2 is a block), so no line holds the end of one
+  // sentence and the start of the next.
   const html = words.map((w, i) => {
     const inner = `<span style="--i:${i}">${esc(w)}</span>`;
-    return `<span class="w${i >= words.length - accentLast ? ' em' : ''}">${inner}</span>`;
-  }).join(' ');
+    // a short second sentence (24 characters or fewer, "Keep it, no commitment.") is kept on one line (.keep)
+    let j = i; while (j < words.length - 1 && !/[.?!]$/.test(words[j])) j++;
+    const s2 = i > 0 && /[.?!]$/.test(words[i - 1]) ? `<span class="s2${words.slice(i, j + 1).join(' ').length <= 24 ? ' keep' : ''}">` : '';
+    return `${s2}<span class="w${i >= words.length - accentLast ? ' em' : ''}">${inner}</span>`;
+  }).join(' ').replace(/(<span class="s2[^"]*">.*)$/, (m) => m + '</span>'.repeat((m.match(/<span class="s2[^"]*">/g) || []).length));
   return `<span class="split" aria-hidden="true">${html}</span><span class="visually-hidden">${esc(text)}</span>`;
 };
 
@@ -770,11 +778,12 @@ const auVariants = Object.fromEntries(Object.entries(A.variants).filter(([, v]) 
 const auSwap = `<script>(function(){var V=${JSON.stringify(auVariants).replace(/</g, '\\u003c')},g=(new URLSearchParams(location.search).get('g')||'').toLowerCase(),v=Object.prototype.hasOwnProperty.call(V,g)?V[g]:null;
 document.documentElement.dataset.variant=v?g:'default';if(!v)return;window.__auV=v;
 var e=function(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})},w=v.h1.split(' '),h=document.getElementById('au-h1');
-h.innerHTML='<span class="split" aria-hidden="true">'+w.map(function(x,i){return'<span class="w'+(i>=w.length-v.em?' em':'')+'"><span style="--i:'+i+'">'+e(x)+'</span></span>'}).join(' ')+'</span><span class="visually-hidden">'+e(v.h1)+'</span>';
+var n2=0,hw=w.map(function(x,i){var b=i>0&&/[.?!]$/.test(w[i-1]),j=i;if(b){n2++;while(j<w.length-1&&!/[.?!]$/.test(w[j]))j++}return(b?'<span class="s2'+(w.slice(i,j+1).join(' ').length<=24?' keep':'')+'">':'')+'<span class="w'+(i>=w.length-v.em?' em':'')+'"><span style="--i:'+i+'">'+e(x)+'</span></span>'}).join(' ');
+h.innerHTML='<span class="split" aria-hidden="true">'+hw+new Array(n2+1).join('</span>')+'</span><span class="visually-hidden">'+e(v.h1)+'</span>';
 document.querySelector('[data-sub]').textContent=v.sub;document.querySelector('[data-sub-short]').textContent=v.subShort;
 [].forEach.call(document.querySelectorAll('[data-cta-l]'),function(x){x.textContent=v.cta});
 if(v.eyebrow)document.querySelector('[data-eyebrow]').textContent=v.eyebrow;window.__auVariant=g;
-var t=v.ticket,k=document.querySelector('[data-ticket]');if(t&&k){k.querySelector('.au-tk-name').textContent=t.name;[].forEach.call(k.querySelectorAll('.au-tk-steps li'),function(li,i){var r=t.steps[i];if(!r)return;li.querySelector('.au-tk-l').firstChild.textContent=r[1];li.querySelector('.au-tk-k').textContent=r[2];li.querySelector('.au-tk-t').textContent=r[0]})}})()</script>`;
+var t=v.ticket,k=document.querySelector('[data-ticket]');if(t&&k){k.querySelector('.au-tk-name').textContent=t.name;[].forEach.call(k.querySelectorAll('.au-tk-steps li'),function(li,i){var r=t.steps[i];if(!r)return;li.querySelector('.au-tk-l').firstChild.textContent=r[1];var kk=li.querySelector('.au-tk-k');kk.textContent=r[2];kk.setAttribute('data-k',r[2]);li.querySelector('.au-tk-t').textContent=r[0]})}})()</script>`;
 
 // Hero media: rendered loops only (owner ruling 3 Dec 2026: no footage or stills from calls). Per media key two image sets:
 // "poster" = the loop's first frame (640/960/1280, shown until the loop plays, so there is no jump) and "still" = the full
@@ -790,6 +799,13 @@ for (const k of Object.keys(A.media)) for (const x of ['mp4', 'webm']) if (!exis
 const auHeadMedia = `<script>(function(){var M=${JSON.stringify(auMedia)},Z=${JSON.stringify(AU_SETS)},g=(new URLSearchParams(location.search).get('g')||'').toLowerCase(),k=Object.prototype.hasOwnProperty.call(M,g)?M[g]:'default',c=navigator.connection,st=matchMedia('(prefers-reduced-motion: reduce)').matches||!!(c&&c.saveData),s=st?'still':'poster',b='/img/automation-hero-'+k+'-'+s+'-',l=document.createElement('link'),r=document.documentElement;r.dataset.media=k;r.dataset.still=st?'1':'0';l.rel='preload';l.as='image';l.type='image/webp';l.setAttribute('imagesrcset',Z[s].map(function(w){return b+w+'.webp '+w+'w'}).join(', '));l.setAttribute('imagesizes','${AU_SIZES}');l.setAttribute('fetchpriority','high');document.head.appendChild(l)})()</script>`;
 const auSync = Object.fromEntries(Object.entries(A.media).map(([k, m]) => [k, { sync: m.sync, alt: m.alt }]));
 const tk = A.ticket;
+// The render's ground to the page ink (round 23): a per-channel transfer curve. Input at or under 27% of full scale lands
+// exactly on the page ink (#070B12), above it an ease-out ramp rises to white, so the feathered edge fades ink into ink
+// (no navy haze, no dark hole) while the paper and the orange flare keep their light.
+const auInk = (() => { const N = 50; const ch = (f, t) => Array.from({ length: N + 1 }, (_, i) => { const x = i / N; const u = Math.max(0, (x - t) / (1 - t)); return +(f + (1 - f) * (1 - (1 - u) ** 1.5)).toFixed(4); }).join(' ');
+  const flt = (id, t) => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".6"/><feComponentTransfer><feFuncR type="table" tableValues="${ch(7.5 / 255, t)}"/><feFuncG type="table" tableValues="${ch(11.5 / 255, t)}"/><feFuncB type="table" tableValues="${ch(18.5 / 255, t)}"/></feComponentTransfer></filter>`;
+  // the 3D-printer render keeps a lower knee (14%): its printed part is dark grey and would sink into the ink at 27%
+  return `<svg class="au-fx" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">${flt('au-ink', 0.27)}${flt('au-ink-d', 0.14)}</svg>`; })();
 const auStill = (k) => ({ srcset: AU_SETS.still.map((w) => `/img/automation-hero-${k}-still-${w}.webp ${w}w`).join(', '), src: `/img/automation-hero-${k}-still-1440.jpg` });
 const auHero = `<section class="hero au-hero" aria-labelledby="au-h1"><div class="wrap au-hero-grid">
 <div class="au-hero-copy">
@@ -799,8 +815,10 @@ const auHero = `<section class="hero au-hero" aria-labelledby="au-h1"><div class
 <p class="lede au-sub-short hero-fade" style="--d:.5s" data-sub-short>${esc(A.subShort)}</p>
 <div class="ctas hero-fade" style="--d:.62s">${auCta('hero')}<a class="ulink au-cond-link" href="#conditions">Conditions of the free fix</a></div>
 <ul class="au-micro hero-fade" style="--d:.74s" role="list">${A.micro.map((m) => `<li>${tick}${esc(m)}</li>`).join('')}</ul>
+<p class="au-by hero-fade" style="--d:.8s"><img src="/img/automation-avatar-400.jpg" srcset="/img/automation-avatar-96.webp 1x, /img/automation-avatar-192.webp 2x" width="44" height="44" alt="" decoding="async"><span><strong>${esc(A.byline[0])}</strong>, ${esc(A.byline[1])}</span></p>
 </div>
 <figure class="au-plate hero-fade" style="--d:.2s" data-sync='${JSON.stringify(auSync).replace(/'/g, '&#39;')}' data-sets='${JSON.stringify(AU_SETS)}'>
+${auInk}
 <div class="au-media">
 <picture class="au-pic"><source type="image/webp" sizes="${AU_SIZES}"><img class="au-img" width="1280" height="720" alt="" decoding="async" fetchpriority="high"></picture>
 <video class="au-video" width="1280" height="720" muted loop playsinline autoplay preload="none" aria-hidden="true" tabindex="-1">
@@ -816,10 +834,11 @@ if(S[k])i.alt=S[k].alt;if(r.dataset.still==='1'){window.__auSet('still');v.remov
 <div class="au-ticket" data-ticket>
 <p class="au-tk-top mono"><span>Example run</span><span>${esc(tk.id)}</span></p>
 <p class="au-tk-name">${esc(tk.name)}</p>
-<ol class="au-tk-steps" role="list">${tk.steps.map(([t, l, k], i) => `<li class="is-done${/sign-off|approval/i.test(k) ? ' is-gate' : ''}" style="--i:${i}"><span class="au-tk-dot" aria-hidden="true"></span><span class="au-tk-l">${esc(l)}<span class="au-tk-k mono">${esc(k)}</span></span><span class="au-tk-t mono">${esc(t)}</span></li>`).join('')}</ol>
+<ol class="au-tk-steps" role="list">${tk.steps.map(([t, l, k], i) => `<li class="is-done${/sign-off|approval/i.test(k) ? ' is-gate' : ''}" style="--i:${i}"><span class="au-tk-dot" aria-hidden="true"></span><span class="au-tk-l">${esc(l)}<span class="au-tk-k mono" data-k="${esc(k)}">${esc(k)}</span></span><span class="au-tk-t mono">${esc(t)}</span></li>`).join('')}</ol>
 <p class="au-tk-foot mono"><span class="au-tk-state" data-tk-state>Logged, 4 of 4</span><span>Cost in writing</span></p>
+<button class="au-pause" type="button" aria-pressed="false" hidden><span class="visually-hidden">Pause motion</span><svg class="au-pz au-pz-pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3.5v9M11 3.5v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg><svg class="au-pz au-pz-play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 3.5l7 4.5-7 4.5z" fill="currentColor"/></svg></button>
 </div>
-<figcaption class="mono"><span>Fig. 01, rendered illustration</span><button class="au-pause" type="button" aria-pressed="false" hidden><span>Pause motion</span></button></figcaption>
+<figcaption class="visually-hidden">Rendered illustration</figcaption>
 </figure>
 </div></section>
 ${auSwap}`;
@@ -871,11 +890,12 @@ const auLean = `<div class="au-turn">
 // 01 Results: the track record band. Groups render in the default order; a ?g= variant reorders them before paint.
 const RS = A.results;
 for (const v of Object.values(A.variants)) for (const k of v.results || []) if (!RS.groups.some((g) => g.key === k)) throw new Error(`automation variant: unknown results group "${k}"`);
-const auCount = (f) => (/\d(st|nd|rd|th)\b|\bdays?\b/.test(f) ? '' : count(f));
-const more = (g) => (g.more ? `<details class="au-more"><summary>More on this</summary><ul role="list">${g.more.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
+const auCount = (f) => (/\d(st|nd|rd|th)\b|\b(days?|years?)\b/.test(f) ? '' : count(f));
+const sysRow = (x) => `<li><span class="fig num"${auCount(x.fig)}>${esc(x.fig)}</span><span class="au-res-l">${esc(x.l)}</span>${x.link ? xlink(x.link.href, x.link.l) : '<span></span>'}</li>`;
+const more = (g) => (g.more ? `<details class="au-more"><summary>${g.more.length} more facts</summary><ul role="list">${g.more.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : '');
 const resGroup = (g) => `<article class="au-res-g" data-key="${g.key}" data-reveal>
 <header class="au-res-h"><p class="mono">${esc(g.tag)}</p><h3>${esc(g.h)}</h3></header>
-<div class="au-res-b">${g.figs ? `<ul class="au-res-figs" role="list">${g.figs.map(([f, l]) => `<li><span class="fig num"${auCount(f)}>${esc(f)}</span><span class="au-res-l">${esc(l)}</span></li>`).join('')}</ul>` : ''}${g.items ? `<ul class="au-res-sys" role="list">${g.items.map((x) => `<li><span class="fig num"${auCount(x.fig)}>${esc(x.fig)}</span><span class="au-res-l">${esc(x.l)}</span>${x.link ? xlink(x.link.href, x.link.l) : '<span></span>'}</li>`).join('')}</ul>` : ''}
+<div class="au-res-b">${g.figs ? `<ul class="au-res-figs" role="list">${g.figs.map(([f, l]) => `<li><span class="fig num"${auCount(f)}>${esc(f)}</span><span class="au-res-l">${esc(l)}</span></li>`).join('')}</ul>` : ''}${g.items ? `<ul class="au-res-sys" role="list">${g.items.slice(0, 3).map(sysRow).join('')}</ul>${g.items.length > 3 ? fold(`${g.key}-rows`, `${g.items.length - 3} more client systems`, `<ul class="au-res-sys" role="list">${g.items.slice(3).map(sysRow).join('')}</ul>`) + MCLOSE : ''}` : ''}
 <div class="au-res-foot"><p class="au-src">${tick}<span>${esc(g.src)}</span></p>${more(g)}${g.link ? xlink(g.link.href, g.link.l) : ''}</div></div>
 </article>`;
 const auResults = `<div class="au-res" data-results>${RS.groups.map(resGroup).join('')}</div>
@@ -901,7 +921,7 @@ const auWhy = `<div class="au-op">
 </div>
 <ol class="au-why" role="list">${W.reasons.map(([h, p, pr], i) => `<li data-reveal style="--d:${(i % 3) * 70}ms"><span class="mono">${pad(i + 1)}</span><h3>${esc(h)}</h3><p>${esc(p)}</p><p class="au-why-pr">${tick}<span>${esc(pr)}</span></p></li>`).join('')}</ol>
 <h3 class="au-sub-h" data-reveal>${esc(RC.h)}</h3>
-<ul class="au-quotes" role="list">${RC.quotes.map(([id, who], i) => { const q = qOf(id); return `<li data-reveal style="--d:${i * 80}ms"><figure><p class="au-q-top mono"><span>Upwork review</span><span class="qc-stars" aria-label="${q.stars} out of 5 stars">${STAR.repeat(q.stars)}</span></p><blockquote><p>${qText(q.text)}</p></blockquote><figcaption>${esc(who)}</figcaption></figure></li>`; }).join('')}</ul>`;
+<ul class="au-quotes" role="list">${RC.quotes.map(([id, who], i) => { const q = qOf(id); return `<li id="q-${id}" data-reveal style="--d:${i * 80}ms"><figure><p class="au-q-top mono"><span>Upwork review</span><span class="qc-stars" aria-label="${q.stars} out of 5 stars">${STAR.repeat(q.stars)}</span></p><blockquote><p>${qText(q.text)}</p></blockquote><figcaption>${esc(who)}</figcaption></figure></li>`; }).join('')}</ul>`;
 
 // How it works: three steps
 const auSteps = `<ol class="au-steps" role="list">${A.steps.map((x, i) => `<li data-reveal style="--d:${i * 90}ms"><p class="au-step-n mono"><span>Step ${pad(i + 1)}</span><span>${esc(x.k)}</span></p><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p></li>`).join('')}</ol>`;
@@ -925,19 +945,19 @@ const auAfter = `<div class="au-bom-wrap" data-reveal><table class="au-bom">
 <caption class="mono">Running cost, one automated task</caption>
 <thead><tr><th scope="col">Line</th><th scope="col">What it covers</th><th scope="col">Cost</th></tr></thead>
 <tbody>${C.rows.map((c) => `<tr><th scope="row">${esc(c.item)}</th><td data-l="Covers"><span>${esc(c.role)}</span></td><td data-l="Cost" class="au-bom-p">${c.value == null ? pending(c.key) : esc(c.value)}</td></tr>`).join('')}</tbody>
-<tfoot><tr><th scope="row">Total</th><td colspan="2"><span class="au-bom-total num">${C.total.value == null ? pending(C.total.key) : esc(C.total.value)}</span><span class="au-bom-tl">${esc(C.total.l)}</span>${C.total.src ? `<small class="au-cost-src mono">${esc(C.total.src)}</small>` : ''}${[...new Set(C.rows.map((r) => r.src).filter(Boolean))].map((x) => `<small class="au-cost-src mono">AI lines: ${esc(x)}</small>`).join('')}</td></tr></tfoot>
+<tfoot><tr><th scope="row">Total</th><td colspan="2"><span class="au-bom-total num">${C.total.value == null ? pending(C.total.key) : esc(C.total.value)}</span><span class="au-bom-tl">${esc(C.total.l)}</span>${C.total.src ? `<small class="au-cost-src mono">${esc(C.total.src)}</small>` : ''}</td></tr></tfoot>
 </table></div>
 <p class="au-note" data-reveal>${esc(C.note)}</p>`;
 
 const auFaq = `<div class="faq">${A.faq.map((f) => `<details data-reveal><summary>${esc(f.q)}</summary><p>${esc(f.a)}${f.link ? ` <a class="ulink" href="${f.link.href}" rel="noopener">${esc(f.link.l)}</a>` : ''}</p></details>`).join('')}</div>`;
 
-// Ad attribution: captured from the landing URL, kept in sessionStorage for the visit, written into these hidden fields on submit
+// Ad attribution: captured from the landing URL, held in memory (sessionStorage only after Accept), written into these hidden fields
 // (research 23 s.4). consent_* carry the visitor's Consent Mode choice at submit time.
-const AU_ATTR = ['gclid', 'gbraid', 'wbraid', 'g', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'landing_ts', 'consent_ad_user_data', 'consent_ad_personalization'];
+const AU_ATTR = ['gclid', 'gbraid', 'wbraid', 'g', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'cid', 'agid', 'kw', 'mt', 'dev', 'net', 'cur', 'landing_ts', 'consent_ad_user_data', 'consent_ad_personalization'];
 // Consent banner: a compact bottom sheet, Accept and Reject at equal weight. Hidden until the script finds no stored choice.
 const CS = A.consent;
 const auConsent = `<section class="au-consent" role="region" aria-labelledby="au-consent-h" data-consent hidden>
-<div class="au-consent-in"><div class="au-consent-t"><h2 class="au-consent-h" id="au-consent-h">${esc(CS.h)}</h2><p>${esc(CS.p)}%%AU_PRIVACY_BANNER%%</p></div>
+<div class="au-consent-in"><div class="au-consent-t"><h2 class="au-consent-h" id="au-consent-h">${esc(CS.h)}</h2><p class="au-consent-p">${esc(CS.p)}%%AU_PRIVACY_BANNER%%</p><p class="au-consent-s">${esc(CS.bar)}%%AU_PRIVACY_BAR%%</p></div>
 <div class="au-consent-b"><button class="btn btn-ghost au-consent-btn" type="button" data-consent-choice="denied"><span>${esc(CS.reject)}</span></button><button class="btn btn-ghost au-consent-btn" type="button" data-consent-choice="granted"><span>${esc(CS.accept)}</span></button></div></div>
 </section>`;
 
@@ -946,7 +966,7 @@ const F = A.form;
 const fld = (id, lab, input, hint = '') => `<div class="au-f"><label for="${id}">${lab}</label>${hint ? `<p class="au-hint" id="${id}-hint">${hint}</p>` : ''}${input}<p class="au-err" id="${id}-err" hidden></p></div>`;
 const auForm = `<section class="sec au-book" id="book" aria-labelledby="book-h"><div class="wrap au-book-grid">
 <header class="au-book-head">${label('10', 'Book')}<h2 id="book-h" class="cta-h" data-reveal>${esc(F.h)}</h2><p class="cta-p" data-reveal>${esc(F.p)}</p>
-<ol class="au-next" role="list"><li><span class="mono">01</span><span>Send the form</span></li><li><span class="mono">02</span><span>Pick a time for the 30-minute call</span></li><li><span class="mono">03</span><span>One task picked, then built free</span></li></ol>
+<ol class="au-next" role="list"><li><span class="mono">01</span><span>Send the form</span><span class="au-next-ok"><svg class="tick" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Done</span></li><li data-next-step><span class="mono">02</span><span>Pick a time for the 30-minute call</span><span class="au-next-now">Now</span></li><li><span class="mono">03</span><span>One task picked, then built free</span></li></ol>
 <p class="au-book-cond">${tick}<span>No commitment. One free fix per company. <a class="ulink" href="#conditions">Conditions</a>. <button class="au-consent-open" type="button" data-consent-open>${esc(A.consent.reopen)}</button></span></p></header>
 <div class="au-form-wrap">
 <form class="au-form" id="au-form" novalidate data-endpoint="${esc(A.formEndpoint)}" data-mail="${esc(site.email)}" aria-describedby="au-form-note">
@@ -962,23 +982,23 @@ ${fld('f-task', 'The one task that costs the most time', '<textarea id="f-task" 
 <p class="au-status" role="status" aria-live="polite"></p>
 </form>
 <div class="au-done" hidden tabindex="-1">
-<p class="mono au-done-k"><span class="lamp"></span>Request received</p>
-<h3 class="au-done-h">Thanks. The next step is a time for the call.</h3>
-<p class="au-done-p" data-done-msg>Online booking opens in January. The request is saved and a reply with times follows by email.</p>
-<!-- Calendar embed slot: when a booking tool is chosen, render its inline widget here (content.mjs automation.calendar). Booking stays on this page; its confirmation calls window.acBookingConfirmed(), which fires booking_confirmed. -->
-<div class="au-cal" data-calendar-slot><p class="mono">Calendar</p><p>Booking opens in January</p></div>
+<p class="au-done-top"><a class="au-done-home" href="/" aria-label="${esc(site.name)}, home">${MARK}<span class="mono">${esc(site.name)}</span></a></p>
+<p class="mono au-done-k"><span class="lamp"></span>Form sent</p>
+<h3 class="au-done-h">${esc(F.done.h)}</h3>
+<p class="au-done-p" data-done-msg>${F.done.p.replace(/^(.+?[.?!]) (.+)$/, (m, a, b) => `${esc(a)} <span class="au-done-s2">${esc(b)}</span>`)}</p>
+<p class="au-done-act">${btn(site.bookingUrl, `${esc(F.done.book)}<span class="visually-hidden"> (opens in a new tab)</span>`, 'primary', ' target="_blank" rel="noopener" data-book-link')}</p>
+<p class="au-done-alt">${esc(F.done.alt)}</p>
 </div>
 </div>
 </div></section>`;
 
 pages.push({
   path: '/automation/', title: A.title, description: A.description,
-  landing: { href: AU_CTA, cta: A.cta, short: 'Free audit', links: [[A.experience.href, A.experience.short, 'experience_click']] },
+  landing: { href: AU_CTA, cta: A.cta, short: 'Free audit', links: [[A.experience.href, A.experience.short, 'experience_click']], foot: [[A.experience.href, 'Full experience', 'experience_click'], ['/privacy/', 'Privacy notice']] },
   css: `/assets/automation.css?v=${V.auCss}`, js: `/assets/js/automation.js?v=${V.auJs}`,
   // Consent Mode v2 Basic: everything denied by default, before any tag. No tag is loaded (automation.tags is empty);
   // trackConversion() only pushes to dataLayer, and only after consent is granted. A stored choice is re-applied here.
   head: `${auHeadMedia}
-<link rel="preload" href="/assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});
 window.acTags=${JSON.stringify(A.tags)};
@@ -993,9 +1013,9 @@ window.trackConversion=function(name,params){if(!(window.auConsent?window.auCons
   body: auText(`${auHero}
 ${auSec({ id: 'proof', n: '01', tag: 'Results', h: esc(RS.h), intro: esc(RS.intro), inner: auResults, cls: 'au-results', end: bridge('results', `<p class="au-end-act">${expLink('results')}</p>`) })}
 ${auSec({ id: 'problem', n: '02', tag: 'The problem', h: esc(A.problem.h), intro: esc(A.problem.intro), inner: `<script>(function(v){var e=document.querySelector('[data-problem-intro]');if(v&&v.problem&&e)e.textContent=v.problem})(window.__auV)</script>${auReg}<div class="au-calc-wrap" id="calc"><h3 class="au-sub-h" id="calc-h" data-reveal>${esc(A.calc.h)}</h3><p class="au-sub-p" data-reveal>${esc(A.calc.intro)}</p>${auCalc}</div>`, end: bridge('problem') })}
-${auSec({ id: 'lean', n: '03', tag: 'The turning point', h: esc(A.lean.h), intro: esc(A.lean.p), inner: auLean, end: bridge('lean', `<p class="au-end-act">${xlink('/work/3d-printing-factory-platform-mcp-server/', 'Read how the factory was built')}</p>`) })}
-${auSec({ id: 'fix', n: '04', tag: 'How it works', h: 'How the free fix works', intro: 'Three steps, in this order. Nothing to pay for, and no commitment at any point.', inner: auSteps, end: bridge('fix', `<p class="au-end-act"><a class="ulink" href="#book" data-cta="fix-text">Book the free audit</a></p>`) })}
-${auSec({ id: 'safety', n: '05', tag: 'Why it is safe', h: esc(A.safety.h), intro: esc(A.safety.intro), inner: auSafety, end: bridge('safety') })}
+${auSec({ id: 'lean', n: '03', tag: 'The turning point', h: esc(A.lean.h), intro: esc(A.lean.p), inner: auLean, end: bridge('lean', `<p class="au-end-act">${xlink('/press/', 'Read the press on the factory')}</p>`) })}
+${auSec({ id: 'fix', n: '04', tag: 'How it works', h: 'How the free fix works', intro: 'Three steps, in this order. Nothing to pay for, and no commitment at any point.', inner: auSteps, end: bridge('fix', `<p class="au-end-act"><a class="au-x" href="#book" data-cta="fix-text">Book the free audit${arrow}</a></p>`) })}
+${auSec({ id: 'safety', n: '05', tag: 'Why it is safe', h: esc(A.safety.h), intro: esc(A.safety.intro), inner: auSafety, end: bridge('safety', `<p class="au-end-act">${xlink('/work/eu-crowdfunding-licence-asf-authorisation/', 'Read the licence case study')}</p>`) })}
 ${auSec({ id: 'operator', n: '06', tag: 'Why Adrian', h: esc(W.h), intro: esc(W.intro), inner: auWhy, end: bridge('why') })}
 ${auSec({ id: 'after', n: '07', tag: 'What it costs to run', h: esc(C.h), intro: esc(A.after.intro), inner: auAfter, end: bridge('after') })}
 ${auSec({ id: 'nobrainer', n: '08', tag: 'The free fix', h: esc(NB.h), intro: esc(NB.intro), inner: auNoBrainer, end: `<p class="au-end-act">${auCta('nobrainer')}</p>` })}
@@ -1015,19 +1035,21 @@ ${auConsent}
     path: '/privacy/', title: 'Privacy notice', description: 'What adriancapraru.com measures, what the enquiry form stores, which tags need consent, how long data is kept and how to use your rights.',
     body: `${pageHero('Privacy notice', `What this site measures, what the enquiry form keeps, and what needs your consent. Last updated ${esc(privacy.updated)}.`)}
 ${P('Who is responsible', 'pv-who', '01', `<p>The controller for personal data on adriancapraru.com is ${esc(privacy.controller)}. Contact for any privacy question or request: <a class="ulink" href="mailto:${site.email}">${site.email}</a>.</p>`)}
-${P('Site measurement without cookies', 'pv-measure', '02', `<p>The site counts visits with its own measurement, run on Cloudflare for this site only. It sets no cookies, does not follow you to other sites and does not build a profile.</p>
+${P('Site measurement without cookies', 'pv-measure', '02', `<p>The site measures its own use with first-party measurement that runs for every visitor, with no click needed, on a Cloudflare service that works for this site only. It stores nothing on your device: no cookies, no local storage, no device identifiers; it only checks whether you have made a consent or opt-out choice on this site. It does not follow you to other sites and does not build a profile.</p>
 <ul role="list"><li>Pages opened, time on a page while it is visible and in use, how far the page was scrolled and which sections were on screen.</li>
-<li>Clicks: the position on the page and the kind of element clicked (for example a button), used for click maps. Text typed into forms is never recorded here.</li>
-<li>Where the visit came from: the referring website's domain, campaign tags in the link (utm_*), the landing page version (?g=) and whether the link carried a Google Ads click id (yes or no only).</li>
+<li>Clicks: the position on the page and the kind of element clicked (for example a button), used for click maps; when the enquiry form was started or sent. Text typed into forms is never recorded here.</li>
+<li>Where the visit came from: the referring website's domain, the campaign tags in the link (utm_*), the landing page version (?g=) and whether the link carried a Google Ads click id (yes or no only; the id itself is not kept from a visit).</li>
+<li>Ad details written into the link by Google Ads: the campaign and ad group numbers, the search keyword, its match type, the device type and the ad network, and the campaign's currency. They describe the ad that was clicked, not the person, and show which searches bring enquiries.</li>
 <li>Device type, browser, operating system, screen size, language and time zone, and page speed measures (LCP, CLS, INP).</li>
-<li>Approximate location from the network: country, region, city and the city's coordinates, as provided by Cloudflare.</li></ul>
-<p>Before you make a choice on the consent banner, or after Reject, the measurement stores and reads nothing on your device: each page view is recorded on its own, not linked to any other page view, and is used only for totals, click maps and the enquiry funnel. After Accept, a random visit id is also kept in the browser tab's session storage (gone when the tab closes), so the pages of one visit can be seen together as one visit; Reject or a later change of mind removes it. The IP address is not stored: it is combined with the browser's user agent and a random value that changes every day and is deleted after two days, used only to count daily unique visitors, so visits cannot be linked across days. With Do Not Track or Global Privacy Control switched on, only a page count is recorded. To switch the measurement off in a browser, open any page with <a class="ulink" href="/?analytics=off">?analytics=off</a> added to the address (<a class="ulink" href="/?analytics=on">?analytics=on</a> switches it back on).</p>
-<p>Purpose and legal basis: understanding how the site is used and which ads bring enquiries, a legitimate interest (Article 6(1)(f) GDPR). Kept for 13 months, then deleted.</p>`)}
-${P('The enquiry form', 'pv-form', '03', `<p>The form on <a class="ulink" href="/automation/">/automation/</a> sends your name, work email, company website, team size, the task you describe and, if used, the calculator estimate. It also sends the page version, the campaign tags and Google Ads click id from the link you arrived on, your ad-measurement choice, and the approximate country and city of the network.</p>
+<li>Approximate location derived from the network by Cloudflare: country, region and city, with the city's coordinates. The IP address itself is not stored.</li></ul>
+<p>Each page view is recorded on its own and is not linked to any other page view. Daily unique visitors are counted with a one-way hash of the IP address, the browser's user agent and a random value that changes every day and is deleted after two days, so the same person cannot be recognised from one day to the next. With Do Not Track or Global Privacy Control switched on, only a page count is recorded.</p>
+<p>If you choose Accept on the consent banner, a random visit id is also kept in the browser tab's session storage (gone when the tab closes), so the pages of one visit can be seen together, and the ad details above are kept for the visit; Reject or a later change of mind removes them.</p>
+<p>Purpose and legal basis: understanding how the site is used and which ads bring enquiries, a legitimate interest (Article 6(1)(f) GDPR) that is balanced by storing nothing on your device, keeping no IP address and linking nothing across days. Kept for 13 months, then deleted. To object, open any page with <a class="ulink" href="/?analytics=off">?analytics=off</a> added to the address (this one choice is remembered in the browser so the measurement stays off; <a class="ulink" href="/?analytics=on">?analytics=on</a> switches it back on), switch on Global Privacy Control, or write to the address above.</p>`)}
+${P('The enquiry form', 'pv-form', '03', `<p>The form on <a class="ulink" href="/automation/">/automation/</a> sends your name, work email, company website, team size, the task you describe and, if used, the calculator estimate. It also sends the page version, the campaign tags, the Google Ads click id and the ad details (campaign, ad group, keyword, match type, device, network) from the link you arrived on, your ad-measurement choice, and the approximate country and city of the network.</p>
 <p>Purpose: to reply, prepare the call you asked for and keep a record of the enquiry. Legal basis: steps taken at your request before a possible contract (Article 6(1)(b) GDPR) and a legitimate interest in following up an enquiry (Article 6(1)(f)). No newsletter, no sale or sharing of the data.</p>
 <p>If you accepted ad measurement on the page, an enquiry that becomes a qualified call or a client may be reported back to Google Ads as a conversion, using the click id and a one-way (SHA-256) hashed copy of the email address. Without that consent nothing is reported.</p>
-<p>Kept while the enquiry is open and for up to 24 months after the last contact, then deleted, unless it becomes a client relationship. [CONFIRM retention period with Adrian]</p>`)}
-${P('Tags that need your consent', 'pv-tags', '04', `<p>These tags set cookies or similar identifiers and send data to their providers. They load only after you choose Accept on the consent banner, and the choice can be changed at any time with Cookie choices on the page. Rejecting changes nothing else on the site.</p>
+<p>Kept for up to ${privacy.leadMonths} months after the last contact, then deleted, unless the enquiry becomes a client relationship.</p>`)}
+${P('Tags that need your consent', 'pv-tags', '04', `<p>These tags set cookies or similar identifiers and send data to their providers. They load only after you choose Accept on the consent banner, and the choice can be changed at any time with Cookie choices on the page. Before Accept nothing is sent to Google, Microsoft or LinkedIn, including the ad details above, and Rejecting changes nothing else on the site. Your choice itself is remembered in the browser's local storage, which is needed to respect it on the next visit.</p>
 <div class="tbl-wrap"><table class="pv-tbl"><thead><tr><th scope="col">Tag</th><th scope="col">Provider</th><th scope="col">Purpose</th><th scope="col">Status in this build</th></tr></thead><tbody>
 ${tagRow('Google tag (Google Ads, Google Analytics 4)', 'Google Ireland Limited', 'Ad conversions and site statistics, Consent Mode v2', T.adsTagId || T.ga4Id)}
 ${tagRow('Microsoft Clarity', 'Microsoft Ireland Operations Limited', 'Heatmaps and session recordings', analytics.clarityId)}
@@ -1045,7 +1067,7 @@ const notFound = page({ path: '/404.html', title: 'Page not found', description:
 // /automation links the privacy notice once a /privacy/ page exists in this build (resolved here, after every page is known).
 {
   const au = pages.find((p) => p.path === '/automation/'), has = pages.some((p) => p.path === '/privacy/');
-  if (au) au.body = au.body.replace('%%AU_PRIVACY_BANNER%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '').replace('%%AU_PRIVACY_FORM%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '');
+  if (au) au.body = au.body.replace('%%AU_PRIVACY_BANNER%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '').replace('%%AU_PRIVACY_BAR%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '').replace('%%AU_PRIVACY_FORM%%', has ? ' <a class="ulink" href="/privacy/">Privacy notice</a>' : '');
 }
 
 // ---------- Write ----------
