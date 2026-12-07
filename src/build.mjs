@@ -116,6 +116,7 @@ const person = {
     'https://www.sortlist.com/agency/nexflow-digital',
     'https://clutch.co/profile/nexflow-digital',
     'https://techbehemoths.com/company/nexflow-digital',
+    'https://www.designrush.com/agency/profile/adrian-capraru',
     'https://n8n.io/creators/adriancapraru',
     'https://github.com/cadi27tech/eu-finance-n8n-templates',
     'https://cal.com/adriancapraru/pre-audit',
@@ -133,7 +134,7 @@ const person = {
   workLocation: { '@type': 'Place', name: 'Remote, Eastern European Time (EET)' },
 };
 const org3descu = { '@type': 'Organization', '@id': abs('/#3descu'), name: '3Descu', legalName: 'TREIDESCUPRINT SRL', url: 'https://3descu.com', founder: { '@id': abs('/#person') }, foundingDate: '2022-06' };
-const orgNexflow = { '@type': 'Organization', '@id': abs('/#nexflow'), name: 'Nexflow Digital', legalName: 'NEXFLOW DIGITAL S.R.L.', vatID: 'RO54427176', url: 'https://adriancapraru.com/', email: `mailto:${site.email}`, founder: { '@id': abs('/#person') }, foundingDate: '2026', sameAs: ['https://www.sortlist.com/agency/nexflow-digital', 'https://clutch.co/profile/nexflow-digital', 'https://techbehemoths.com/company/nexflow-digital'] };
+const orgNexflow = { '@type': 'Organization', '@id': abs('/#nexflow'), name: 'Nexflow Digital', legalName: 'NEXFLOW DIGITAL S.R.L.', vatID: 'RO54427176', url: 'https://adriancapraru.com/', email: `mailto:${site.email}`, founder: { '@id': abs('/#person') }, foundingDate: '2026', sameAs: ['https://www.sortlist.com/agency/nexflow-digital', 'https://clutch.co/profile/nexflow-digital', 'https://techbehemoths.com/company/nexflow-digital', 'https://www.designrush.com/agency/profile/adrian-capraru'] };
 
 // Preloader: a drawing sheet that strokes itself in, with a 000 to 100 counter. CSS runs it; JS only drives the counter.
 const preloader = `<div class="preloader" aria-hidden="true"><div class="pre-sheet">
