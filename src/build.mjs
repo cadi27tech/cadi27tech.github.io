@@ -117,7 +117,6 @@ const person = {
     'https://clutch.co/profile/nexflow-digital',
     'https://techbehemoths.com/company/nexflow-digital',
     'https://www.designrush.com/agency/profile/adrian-capraru',
-    'https://n8n.io/creators/adriancapraru',
     'https://github.com/cadi27tech/eu-finance-n8n-templates',
     'https://cal.com/adriancapraru/pre-audit',
     'https://systemartis.com/about-us',
@@ -1068,8 +1067,24 @@ writeFileSync(join(OUT, '.nojekyll'), '');
 writeFileSync(join(OUT, 'admin', 'config.js'), `window.AC_API = ${JSON.stringify(AC_E || '')};\n`);
 writeFileSync(join(OUT, 'assets', 'js', 't.js'), readFileSync(join(SRC, 'assets', 'js', 't.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/^\s+/gm, ''));
 
-// resume.json: the source file plus case studies as projects
-const outResume = { ...resume, projects: work.map((w) => ({ name: w.title, description: w.summary, url: abs(`/work/${w.slug}/`), highlights: w.results.map((r) => `${r.n} ${r.l}`), keywords: w.stack })) };
+// resume.json: the source file plus case studies as projects and EU B2B entity metadata
+const outResume = {
+  ...resume,
+  legalEntity: {
+    brand: 'Nexflow Digital',
+    legalName: 'NEXFLOW DIGITAL S.R.L.',
+    euVat: 'RO54427176',
+    country: 'Romania (EU)',
+    directories: [
+      'https://clutch.co/profile/nexflow-digital',
+      'https://www.sortlist.com/agency/nexflow-digital',
+      'https://techbehemoths.com/company/nexflow-digital',
+      'https://www.designrush.com/agency/profile/adrian-capraru'
+    ],
+    openSourceTemplates: 'https://github.com/cadi27tech/eu-finance-n8n-templates'
+  },
+  projects: work.map((w) => ({ name: w.title, description: w.summary, url: abs(`/work/${w.slug}/`), highlights: w.results.map((r) => `${r.n} ${r.l}`), keywords: w.stack }))
+};
 writeFileSync(join(OUT, 'resume.json'), JSON.stringify(outResume, null, 2));
 
 writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -1086,7 +1101,7 @@ Sitemap: ${abs('/sitemap.xml')}
 
 writeFileSync(join(OUT, 'llms.txt'), `# ${site.name}
 
-> ${site.hook} ${site.identity} Director of AI & Business Automation at M.A. Whately & Co., Co-Founder & Automation Architect at Systemartis, former COO of an EU-licensed crowdfunding platform, founder of 3Descu. Based in Romania (EET), works remotely with teams in Ireland, the UK, DACH, the Nordics, Benelux and the US. Contact: ${site.email}
+> ${site.hook} ${site.identity} Founder of Nexflow Digital (NEXFLOW DIGITAL S.R.L., EU VAT RO54427176), Lead AI & Automation Architect for M.A. Whately & Co., former COO of an EU-licensed crowdfunding platform (HighCrowd), co-founder of 3Descu. Based in Romania (EET), works remotely with teams in Ireland, the UK, DACH, the Nordics, Benelux and the US. Contact: ${site.email} | Free 30-Min Technical Pre-Audit: https://cal.com/adriancapraru/pre-audit
 
 ${resume.basics.summary}
 
@@ -1122,10 +1137,18 @@ Details: ${abs('/partners/')}
 ## Writing
 ${resume.publications.filter((x) => x.url).map((x) => `- [${x.name}](${x.url})${x.publisher ? `, ${x.publisher}` : ''}${x.releaseDate ? `, ${x.releaseDate}` : ''}`).join('\n')}
 
+## Open-source n8n templates
+- [eu-finance-n8n-templates](https://github.com/cadi27tech/eu-finance-n8n-templates): 12 audited EU finance-ops and AI n8n workflow templates (Dual-AI OpenAI + Claude invoice consensus, EU VIES VAT validation, SEPA pain.001 XML with IBAN Mod-97, GDPR PII redaction LLM gateway, Private RAG with prompt-injection firewall & citation verifier, Xero prepayment amortization & month-end close).
+
 ## Elsewhere
 - LinkedIn: ${site.links.linkedin}
 - GitHub: ${site.links.github}
 - Upwork: ${site.links.upwork}
+- Clutch (Nexflow Digital): https://clutch.co/profile/nexflow-digital
+- Sortlist (Nexflow Digital): https://www.sortlist.com/agency/nexflow-digital
+- TechBehemoths (Nexflow Digital): https://techbehemoths.com/company/nexflow-digital
+- DesignRush: https://www.designrush.com/agency/profile/adrian-capraru
+- Free 30-Min Technical Pre-Audit: https://cal.com/adriancapraru/pre-audit
 - MCP server: io.github.cadi27tech/3descu-quote in the official MCP Registry
 `);
 
