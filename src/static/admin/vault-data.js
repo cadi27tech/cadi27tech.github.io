@@ -82,7 +82,11 @@ window.AC_VAULT = {
         { label: 'Maarten Male (nl-NL Azure West Europe)', src: '/audio/nl-voice-maarten.mp3' },
         { label: 'Dutch voicemail fallback (KPN/Odido)', src: '/audio/nl-voicemail-fallback.mp3' },
       ],
-      shots: [],
+      shots: [
+        { src: '/admin/proof/shots/16-n8n-voice-readback-canvas.png', cap: 'Live n8n workflow canvas: Voice Receptionist, Dutch "half X" trap parser, and Calendar Read-Back Verification Gate' },
+        { src: '/admin/proof/shots/14-voice-live-calendar-ledger.png', cap: 'Live n8n Voice Calendar & Read-Back Ledger showing verified Dutch 15:30 reservation, caught 503 outage in DLQ, and Native NL QA row' },
+        { src: '/admin/proof/shots/15-voice-and-recovery-slack-alerts.png', cap: 'Live Slack & Discord operational alerts for verified voice reservations and blocked 503 false confirmations' },
+      ],
       downloads: [],
       qa: [
         ['How do you prevent false calendar confirmations?', 'The voice agent tool call blocks until n8n reads back the created event ID via GET from the calendar API. Timeout or conflict triggers a polite SMS fallback + DLQ alert.'],
@@ -128,7 +132,9 @@ window.AC_VAULT = {
         'Sanitized 68-node workflow JSON available directly in this Vault (/admin/proof/demo-68-node-lead-recovery.json) and interactive step-by-step simulator in Lab 05.'
       ],
       shots: [
-        { src: '/admin/proof/shots/12-whatsapp-sales-assistant-demo.png', cap: 'Redacted demo view of the multi-state conversational sales & CRM sync workflow' }
+        { src: '/admin/proof/shots/17-n8n-68-node-recovery-canvas.png', cap: 'Full 68-node n8n Multi-Channel Lead Recovery & CRM Sync topology (Redis locks, 8-12h free text, >24h approved template switch)' },
+        { src: '/admin/proof/shots/12-whatsapp-sales-assistant-demo.png', cap: 'Redacted demo view of the multi-state conversational sales & CRM sync workflow' },
+        { src: '/admin/proof/shots/15-voice-and-recovery-slack-alerts.png', cap: 'Live Slack & Discord alert feed showing 28h post-window template switch and hot-lead sales escalations' }
       ],
       downloads: [
         { label: 'Download sanitized 68-node workflow JSON', href: '/admin/proof/demo-68-node-lead-recovery.json' }
@@ -178,6 +184,8 @@ window.AC_VAULT = {
       ],
       shots: [
         { src: '/admin/proof/shots/02-invoice-router-full.png', cap: 'n8n DEMO replica: Multi-entity invoice router with webhook ingress, 02:00 backstop and idempotency gate' },
+        { src: '/admin/proof/shots/19-n8n-create-draft-convergence-canvas.png', cap: '27-node Xero Create Draft worker with pre-write Ledger Lookup & S15 Authorised-reality convergence' },
+        { src: '/admin/proof/shots/18-n8n-approval-watcher-hmac-canvas.png', cap: '36-node Approval Watcher enforcing raw-body HMAC-SHA256 verification (HTTP 401 on tampered signature) before customer email' },
         { src: '/admin/proof/shots/03-alerts-slack-discord-demo.png', cap: 'Structured operational alerts raised by the guard and dead-letter handler (fictional Demo Co data)' }
       ],
       downloads: [
@@ -226,7 +234,10 @@ window.AC_VAULT = {
         '5/5 RLS mutation tests: deliberate code mutations removing tenant filters are caught automatically in CI before deploy.',
         'Two client archetypes supported in schema from day one (full-automation vs reporting-only) so onboarding a new board is configuration, not schema surgery.'
       ],
-      shots: [],
+      shots: [
+        { src: '/admin/proof/shots/20-dutch-eu-workspace-voorbeeld.png', cap: 'Dutch multi-tenant workspace portal view running on fictional Voorbeeld entities (Jansen BV, Van Dijk Groep, Bakker Onderwijs)' },
+        { src: '/admin/proof/shots/25-supabase-rls-policies.png', cap: 'Database-enforced PostgreSQL Row-Level Security (RLS) policy wall isolating tenant records at the kernel layer' },
+      ],
       downloads: [],
       qa: [
         ['How does WS1 prove multi-client template safety?', 'Tenant configuration lives in data rows while isolation lives in Postgres RLS policies tested by 5/5 mutation attacks - the exact multi-tenant foundation for scaling dozens of agency clients safely.']
@@ -276,6 +287,9 @@ window.AC_VAULT = {
         { src: '/admin/proof/shots/08-client-platform-audit-risk-demo.png', cap: 'Audit-risk & compliance review module (demo mode)' },
         { src: '/admin/proof/shots/09-client-platform-cashflow-demo.png', cap: 'Cashflow & working-capital visibility module (demo mode)' },
         { src: '/admin/proof/shots/06-client-platform-quotes-demo.png', cap: 'Client quotes & proposals module (demo mode)' },
+        { src: '/admin/proof/shots/21-suite-credit-chaser-demo.png', cap: 'Automated debtor Payment Chaser module running in live sample-business demo mode' },
+        { src: '/admin/proof/shots/22-suite-tax-calendar-demo.png', cap: 'Statutory CRO & Revenue Compliance Calendar module (demo mode)' },
+        { src: '/admin/proof/shots/26-automated-release-checks-5526.png', cap: 'Automated release regression harness: 75 suites, 5,526 checks passed, 0 failed' },
       ],
       downloads: [],
       qa: [
@@ -450,7 +464,9 @@ window.AC_VAULT = {
         'ISO 9001:2015 certified quality management system; ranked 1st in Gorj county across 3 ListaFirme Topul Firmelor 2026 categories.'
       ],
       shots: [
-        { src: '/admin/proof/shots/04-3descu-quote-platform.png', cap: '3Descu 4-language instant 3D print quoting platform' },
+        { src: '/admin/proof/shots/24-3descu-factory-hall-200-printers.jpg', cap: '3Descu ISO 9001:2015 production hall (scaled from 5 printers in an apartment to 200+ industrial 3D printers)' },
+        { src: '/admin/proof/shots/23-3descu-claude-mcp-live.png', cap: 'Claude calling the live Official MCP Registry server (io.github.cadi27tech/3descu-quote) to price 50 PETG brackets' },
+        { src: '/admin/proof/shots/04-3descu-quote-platform.png', cap: '3Descu 4-language (EN/DE/FR/NL) instant 3D print quoting platform' },
         { src: '/admin/proof/shots/11-3descu-quote-summary.png', cap: 'Live deterministic geometry quote breakdown and material selector' }
       ],
       downloads: [],
@@ -759,7 +775,10 @@ window.AC_VAULT = {
       safeguards: [
         'Shows exactly how Adrian works solo with AI coding agents under human architectural review and hard automated gates.'
       ],
-      shots: [],
+      shots: [
+        { src: '/admin/proof/shots/26-automated-release-checks-5526.png', cap: 'Deterministic pre-release verification harness running 5,526 automated assertions with 0 failures' },
+        { src: '/admin/proof/shots/25-supabase-rls-policies.png', cap: 'Row-Level Security policy enforcement pattern used across multi-tenant production builds' }
+      ],
       downloads: [],
       qa: []
     },

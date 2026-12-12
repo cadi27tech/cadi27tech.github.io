@@ -1197,7 +1197,7 @@
   const pipeStrip = (P) => `<div class="pipe">${[['Open pipeline', eur0(P.open_value), `${pl(['new', 'replied', 'booked', 'held', 'qualified'].reduce((a, k2) => a + ((P.by[k2] || {}).n || 0), 0), 'open lead')}`], ['Won', eur0(P.won_value), pl((P.by.won || {}).n || 0, 'client')], ['Close rate', P.close_rate == null ? '-' : NF.format(Math.round(P.close_rate * 100)) + '%', 'of closed leads']].map(([l, v2, s2]) => `<div class="pm"><span class="l">${l}</span><b class="num">${v2}</b><span class="s">${s2}</span></div>`).join('')}</div>`;
 
   /* ---------- boot ---------- */
-  if (w.AC_MOUNT_VAULT) w.AC_MOUNT_VAULT({ VIEWS, toast, LS });
+  if (w.AC_MOUNT_VAULT) w.AC_MOUNT_VAULT({ VIEWS, toast, LS, call, API, getToken: () => state.token });
   async function boot() {
     if (!authed()) { login(); return; }
     shell();
