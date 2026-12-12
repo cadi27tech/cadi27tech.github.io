@@ -220,25 +220,29 @@
     async function runLiveTrigger(key, payload) {
       if (!call) throw new Error('API client unavailable');
       const res = await call('/vault-trigger', { method: 'POST', noRange: true, body: payload });
+      if (res.ok === false && !res.httpStatus) throw new Error(res.error || 'The live demo did not complete.');
       vState.lastReceipt[key] = res;
       return res;
     }
 
     function renderReceiptHtml(rec) {
       if (!rec) return '';
+      const verified = rec.executionVerified === true;
+      const executionLabel = verified ? 'Execution' : 'Latest workflow run';
       return `
         <div class="exec-receipt">
           <div class="exec-receipt-h">
-            <span>LIVE N8N EXECUTION COMPLETE · HTTP ${esc(rec.httpStatus || 200)} · ${esc(rec.elapsedMs || 0)} ms${rec.executionId ? ` · EXECUTION #${esc(rec.executionId)}` : ''}</span>
+            <span>${rec.ok ? 'LIVE N8N RESPONSE' : 'LIVE N8N REQUEST FAILED'}${rec.httpStatus ? ` · HTTP ${esc(rec.httpStatus)}` : ''} · ${esc(rec.elapsedMs || 0)} ms${rec.executionId ? ` · ${executionLabel} #${esc(rec.executionId)}` : ''}</span>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
-              ${rec.executionUrl ? `<a class="v-btn go sm" href="${esc(rec.executionUrl)}" target="_blank" rel="noopener">Inspect Execution #${esc(rec.executionId)} Live on n8n Canvas ↗</a>` : ''}
+              ${rec.executionUrl ? `<a class="v-btn go sm" href="${esc(rec.executionUrl)}" target="_blank" rel="noopener">${verified ? 'Inspect execution' : 'Open latest workflow run'} #${esc(rec.executionId)} ↗</a>` : ''}
               ${rec.canvasUrl ? `<a class="v-btn pri sm" href="${esc(rec.canvasUrl)}" target="_blank" rel="noopener">Open n8n Workflow Canvas ↗</a>` : ''}
               ${rec.replica68CanvasUrl ? `<a class="v-btn sm" href="${esc(rec.replica68CanvasUrl)}" target="_blank" rel="noopener">Open 68-Node Replica Canvas ↗</a>` : ''}
               ${rec.calendarUrl ? `<a class="v-btn sm" href="${esc(rec.calendarUrl)}" target="_blank" rel="noopener">Open Live Calendar Board ↗</a>` : ''}
               ${rec.chatUrl ? `<a class="v-btn sm" href="${esc(rec.chatUrl)}" target="_blank" rel="noopener">Open Live Slack/Discord Feed ↗</a>` : ''}
             </div>
           </div>
-          <pre>${esc(JSON.stringify(rec.result || rec, null, 2))}</pre>
+          ${!verified && rec.executionId ? '<p class="mono muted">n8n did not return a run ID for this request. The link opens the latest recorded run.</p>' : ''}
+          <pre data-internal-only>${esc(JSON.stringify(rec.result || rec, null, 2))}</pre>
         </div>
       `;
     }
@@ -344,7 +348,7 @@
           try {
             const res = await runLiveTrigger('sys:' + sysId, trig.body);
             box.querySelector('[data-sys-receipt]').innerHTML = renderReceiptHtml(res);
-            toast(`n8n executed in ${res.elapsedMs} ms${res.executionId ? ' (#' + res.executionId + ')' : ''}`);
+            toast(res.ok ? `n8n responded in ${res.elapsedMs} ms` : `n8n request failed (HTTP ${res.httpStatus}).`);
           } catch (e) {
             toast('Live trigger error: ' + e.message);
           } finally {
@@ -730,7 +734,7 @@
         if (!isLive) return;
         try {
           const r = await call('/vault-trigger', { method: 'POST', noRange: true, body: { cmd: 'voice_state' } });
-          if (r && r.state) {
+          if (r.ok && r.state && Array.isArray(r.state.bookings)) {
             C.bookings = r.state.bookings || [];
             C.dlq = r.state.dlq || [];
             C.reviews = r.state.reviews || [];
@@ -763,6 +767,7 @@
             forceCalendar503,
           });
           C.lastReceipt = res;
+          if (!res.ok) throw new Error(`The demo workflow returned HTTP ${res.httpStatus}.`);
           const d = res.result || {};
           if (action === 'reset') {
             C.active = false;
@@ -772,6 +777,10 @@
           } else {
             if (d.bookings) C.bookings = d.bookings;
             if (d.spokenReply) {
+              // The conflict response can suggest the same occupied slot. Invite a new choice from the caller.
+              const reply = d.conflictDetected && !d.bookingConfirmed
+                ? (C.lang === 'nl' ? 'Dat tijdstip is al bezet. Welke andere dag of tijd wilt u proberen?' : 'That time is already booked. What other day or time would you like to try?')
+                : d.spokenReply;
               const badge = d.bookingConfirmed
                 ? `BOOKED & READ-BACK VERIFIED (${d.booking ? d.booking.eventId : 'OK'})`
                 : d.falseConfirmationPrevented
@@ -779,12 +788,13 @@
                 : action === 'start'
                 ? 'EU AI ACT ART. 50 · RING 2.8s'
                 : 'LIVE N8N AGENT';
-              C.turns.push({ role: 'agent', text: d.spokenReply, tag: badge });
-              speakAgentReply(d.spokenReply, C.lang, C.gender);
+              C.turns.push({ role: 'agent', text: reply, tag: badge });
+              speakAgentReply(reply, C.lang, C.gender);
             }
             await refreshLiveCalendar();
           }
         } catch (e) {
+          if (action === 'start') C.active = false;
           toast('Live n8n call error: ' + e.message);
         } finally {
           C.busy = false;
@@ -807,12 +817,13 @@
             <div class="live-console-h">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                 <span class="live-pill"><i aria-hidden="true"></i>REAL-TIME INTERACTIVE CALL &amp; LIVE N8N RESERVATION STUDIO (${C.lang.toUpperCase()})</span>
-                <span class="mono muted">Every turn executes on live n8n + verifies Calendar Event ID + speaks via ElevenLabs Neural TTS</span>
+                <span class="mono muted">Browser call · Live n8n demo calendar · ElevenLabs audio</span>
               </div>
               <div class="live-links">
                 ${sysLinks.map((l) => `<a class="v-btn ${l.kind === 'n8n' ? 'go' : ''} sm" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}
               </div>
             </div>
+            <p class="mono muted" style="margin:0">Ask your client for a test phrase and enter it here. Share tab audio so they can hear the reply. Use fictional details.</p>
 
             <div class="lab-cols">
               <div class="lab-panel" style="background:rgba(4,7,13,.88)">
@@ -829,7 +840,7 @@
                 </div>
 
                 <div style="display:flex;flex-wrap:wrap;gap:8px">
-                  <button type="button" class="v-btn go" data-vc-start ${C.busy ? 'disabled' : ''}>${C.active ? 'Restart New Call (Ring & Art. 50 Greeting)' : '1. Start Live Call (Submit Form -> Ring & Answer)'}</button>
+                  <button type="button" class="v-btn go" data-vc-start ${C.busy ? 'disabled' : ''}>${C.active ? 'Restart demo call' : 'Start live browser call'}</button>
                   <button type="button" class="v-btn sm" data-vc-vm ${C.busy ? 'disabled' : ''}>Simulate KPN/Odido Voicemail</button>
                   <button type="button" class="v-btn sm" data-vc-reset ${C.busy ? 'disabled' : ''}>Reset Live Calendar</button>
                 </div>
@@ -874,7 +885,7 @@
                           <td>${esc(b.callerName)} · ${esc(b.postcode)}</td>
                           <td><span class="tr-st ${b.readBackVerified ? 'ok' : 'warn'}">${esc(b.status)}</span></td>
                         </tr>
-                      `).join('') : '<tr><td colspan="5" class="muted">Loading live reservations from n8n...</td></tr>'}
+                      `).join('') : '<tr><td colspan="5" class="muted">No reservations shown. A verified booking will appear here.</td></tr>'}
                     </tbody>
                   </table>
                 </div>
@@ -993,7 +1004,7 @@
               <select id="vl-preset">
                 <option value="p1">Happy path: Waardebepaling · "donderdagmiddag om half drie" (14:30) · 1071 XX</option>
                 <option value="p2">Morning trap: Bezichtiging · "vrijdagochtend om half acht" (07:30) · 1017 AB</option>
-                <option value="p3">Calendar API 503 outage -> Zero false confirmation + SMS &amp; DLQ fallback</option>
+                <option value="p3">Calendar API 503 outage → Block confirmation and show recovery</option>
                 <option value="p4">KPN Dutch voicemail greeting detected -> Voicemail script + SMS + retry</option>
                 <option value="p5">Tampered webhook HMAC signature -> Blocked before Postgres or dialer</option>
               </select>
