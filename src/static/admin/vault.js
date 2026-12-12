@@ -138,6 +138,7 @@
         gender: 'female',
         ttsOn: true,
         turns: [],
+        conversation: {},
         bookings: [],
         dlq: [],
         reviews: [],
@@ -169,28 +170,41 @@
     };
 
     let activeAudio = null;
+    let activeAudioUrl = null;
+    let speechRequest = null;
+    function stopAgentSpeech() {
+      speechRequest?.abort();
+      if (activeAudio) activeAudio.pause();
+      if (activeAudioUrl) URL.revokeObjectURL(activeAudioUrl);
+      activeAudio = null;
+      activeAudioUrl = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
     async function speakAgentReply(text, lang, gender) {
       if (!text || !vState.liveCall.ttsOn) return;
+      stopAgentSpeech();
+      const request = new AbortController();
+      speechRequest = request;
       try {
-        if (activeAudio) { activeAudio.pause(); activeAudio = null; }
         const tok = getToken ? getToken() : '';
         if (API && tok && tok !== 'local-preview' && vState.liveReg && vState.liveReg.ttsAvailable) {
           const r = await fetch(API + '/api/vault-tts', {
             method: 'POST',
             headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' },
             body: JSON.stringify({ text, lang, gender }),
+            signal: request.signal,
           });
           if (r.ok) {
             const blob = await r.blob();
-            const url = URL.createObjectURL(blob);
-            activeAudio = new Audio(url);
-            activeAudio.onended = () => URL.revokeObjectURL(url);
+            if (request.signal.aborted) return;
+            activeAudioUrl = URL.createObjectURL(blob);
+            activeAudio = new Audio(activeAudioUrl);
+            activeAudio.onended = stopAgentSpeech;
             await activeAudio.play().catch(() => {});
             return;
           }
         }
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
+        if (!request.signal.aborted && 'speechSynthesis' in window) {
           const u = new SpeechSynthesisUtterance(text);
           u.lang = lang === 'en' ? 'en-GB' : 'nl-NL';
           u.rate = 1.0;
@@ -718,15 +732,15 @@
 
       const SCRIPTS_NL = [
         { label: '1. Ask FAQ (Amstelveen & Fees)', text: 'Werken jullie ook in Amstelveen en kost een waardebepaling geld?', force503: false },
-        { label: '2. Book "half vier" Trap (-> 15:30 Verified!)', text: 'Ik ben Jan van Dijk, postcode 1017 AB, telefoon 06 4182 9304, graag donderdag om half vier voor een waardebepaling.', force503: false },
-        { label: '3. Book "half negen" Morning (-> 08:30 Verified!)', text: 'Mijn naam is Sophie de Vries, postcode 1071 XX, telefoon 06 2910 4481, vrijdag om half negen in de ochtend voor een bezichtiging.', force503: false },
-        { label: '4. Test Busy Conflict (Morgen 10:00)', text: 'Kan ik morgen om 10:00 uur een waardebepaling plannen op postcode 1012 AB?', force503: false },
+        { label: '2. Request Thursday at “half vier” (15:30)', text: 'Ik ben Jan van Dijk, postcode 1017 AB, graag donderdag om half vier voor een waardebepaling.', force503: false },
+        { label: '3. Request Friday at “half negen” (08:30)', text: 'Mijn naam is Sophie de Vries, postcode 1071 XX, vrijdag om half negen in de ochtend voor een bezichtiging.', force503: false },
+        { label: '4. Request the seeded Thursday 15:30 slot', text: 'Mijn naam is Jan van Dijk. Ik wil graag donderdag om 15:30 een waardebepaling op postcode 1012 AB.', force503: false },
         { label: '5. Test Calendar 503 Outage (0 False Confirms!)', text: 'Ik ben Pieter Bakker, postcode 1072 BC, graag dinsdag om half drie voor een waardebepaling.', force503: true },
       ];
       const SCRIPTS_EN = [
         { label: '1. Ask FAQ (Coverage & Free Valuation)', text: 'Do you cover Amstelveen and Haarlem, and is a property valuation free?', force503: false },
-        { label: '2. Book Thursday 14:30 Valuation (Verified!)', text: 'My name is Daniel Hughes, postcode 1017 AB, phone +31 6 4182 9304, Thursday at 14:30 for a property valuation.', force503: false },
-        { label: '3. Test Busy Slot Conflict (Tomorrow 10:00)', text: 'Can I book tomorrow at 10:00 at postcode 1071 AA?', force503: false },
+        { label: '2. Request Thursday 14:30 Valuation', text: 'My name is Daniel Hughes, postcode 1017 AB, Thursday at 14:30 for a property valuation.', force503: false },
+        { label: '3. Request the seeded Thursday 15:30 slot', text: 'My name is Daniel Hughes. Please book a valuation Thursday at 15:30, postcode 1071 AA.', force503: false },
         { label: '4. Test Calendar 503 Outage (0 False Confirms!)', text: 'My name is Claire Bennett, postcode 1072 BC, Friday at 11:00 for a property viewing.', force503: true },
       ];
 
@@ -745,6 +759,7 @@
 
       const sendLiveVoiceAction = async (action, callerText = '', forceCalendar503 = false) => {
         if (!isLive || C.busy) return;
+        stopAgentSpeech();
         C.busy = true;
         if (action === 'turn' && callerText) {
           C.turns.push({ role: 'caller', text: callerText, tag: forceCalendar503 ? 'INJECTED HTTP 503' : 'CALLER' });
@@ -755,6 +770,8 @@
             C.active = true;
             C.callId = 'CALL-' + Math.random().toString(36).slice(2, 7).toUpperCase();
             C.turns = [];
+            C.conversation = {};
+            C.lastReceipt = null;
             await playPhoneRing();
           }
           const res = await runLiveTrigger('lab:voice', {
@@ -765,13 +782,16 @@
             callId: C.callId,
             callerText,
             forceCalendar503,
+            conversation: C.conversation,
           });
-          C.lastReceipt = res;
+          if (res.executionId || res.httpStatus) C.lastReceipt = res;
           if (!res.ok) throw new Error(`The demo workflow returned HTTP ${res.httpStatus}.`);
           const d = res.result || {};
+          if (d.conversation) C.conversation = d.conversation;
           if (action === 'reset') {
             C.active = false;
             C.turns = [];
+            C.conversation = {};
             await refreshLiveCalendar();
             toast('Live n8n Voice Calendar & DLQ reset to clean seed');
           } else {
@@ -786,12 +806,12 @@
                 : d.falseConfirmationPrevented
                 ? '503 CAUGHT · FALSE CONFIRMATION BLOCKED'
                 : action === 'start'
-                ? 'EU AI ACT ART. 50 · RING 2.8s'
-                : 'LIVE N8N AGENT';
+                ? 'AI DISCLOSURE'
+                : res.executionId ? 'LIVE N8N' : '';
               C.turns.push({ role: 'agent', text: reply, tag: badge });
               speakAgentReply(reply, C.lang, C.gender);
             }
-            await refreshLiveCalendar();
+            if (res.executionId) await refreshLiveCalendar();
           }
         } catch (e) {
           if (action === 'start') C.active = false;
@@ -828,7 +848,7 @@
             <div class="lab-cols">
               <div class="lab-panel" style="background:rgba(4,7,13,.88)">
                 <h4>
-                  <span>LIVE PHONE CALL CONSOLE · ${C.active ? `CONNECTED (${esc(C.callId)})` : 'READY TO DIAL'}</span>
+                  <span>BROWSER CALL · ${C.active ? `CONNECTED (${esc(C.callId)})` : 'READY'}</span>
                   <span class="tr-st ${C.active ? 'ok' : 'info'}">${C.active ? 'ON CALL' : 'IDLE'}</span>
                 </h4>
 
@@ -851,18 +871,19 @@
                       <div class="who"><span>${t.role === 'agent' ? (C.lang === 'nl' ? 'SANNE AI · MAKELAARDIJ NOORD-HOLLAND' : 'SARAH AI · NORTH HOLLAND REALTY') : 'CALLER (LIVE)'}</span><span>${esc(t.tag || '')}</span></div>
                       <div>${esc(t.text)}</div>
                     </div>
-                  `).join('') : `<p class="mono muted" style="margin:auto;text-align:center;padding:24px">Click "1. Start Live Call" above (or click any caller turn chip below) to start a live voice conversation and book a verified reservation into n8n.</p>`}
+                  `).join('') : `<p class="mono muted" style="margin:auto;text-align:center;padding:24px">Start a browser call or try a caller prompt below.</p>`}
                 </div>
 
                 <form data-vc-form style="display:flex;gap:8px;flex-wrap:wrap">
                   <input id="vc-input" type="text" placeholder="${C.lang === 'nl' ? 'Typ of spreek wat de klant vraagt (bv. Donderdag om half vier op 1017 AB)...' : 'Type or speak anything the client asks (e.g. Thursday at 14:30, postcode 1017 AB)...'}" style="flex:1 1 240px;padding:9px 12px;border-radius:8px;border:1px solid var(--hair-2);background:var(--s1);color:var(--t1);font-size:13.5px" autocomplete="off">
                   ${SR ? `<button type="button" class="v-btn sm ptt-btn" data-vc-mic title="Speak via Microphone (${C.lang === 'nl' ? 'nl-NL' : 'en-US'})">Mic (${C.lang.toUpperCase()})</button>` : ''}
-                  <button type="submit" class="v-btn sig sm" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Running n8n...' : 'Send to Live n8n'}</button>
+                  <button type="submit" class="v-btn sig sm" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Waiting for reply…' : 'Send'}</button>
                 </form>
 
                 <div>
-                  <div class="mono muted" style="margin-bottom:6px">OR CLICK A 1-CLICK CALLER PROMPT DURING SCREEN SHARE:</div>
+                  <div class="mono muted" style="margin-bottom:6px">Test prompts</div>
                   <div class="script-chips">
+                    ${C.conversation.pending ? `<button type="button" class="v-btn go sm" data-vc-confirm ${C.busy ? 'disabled' : ''}>${C.lang === 'nl' ? 'Ja, graag' : 'Yes, please'}</button>` : ''}
                     ${scripts.map((s, idx) => `<button type="button" class="v-btn sm" data-vc-chip="${idx}" ${C.busy ? 'disabled' : ''}>${esc(s.label)}</button>`).join('')}
                   </div>
                 </div>
@@ -917,7 +938,7 @@
         const tBtn = box.querySelector('[data-vc-tts]');
         if (tBtn) tBtn.addEventListener('click', () => {
           C.ttsOn = !C.ttsOn;
-          if (!C.ttsOn && activeAudio) { activeAudio.pause(); activeAudio = null; }
+          if (!C.ttsOn) stopAgentSpeech();
           drawStudio();
         });
         const stBtn = box.querySelector('[data-vc-start]');
@@ -944,6 +965,7 @@
           C.active = true;
           sendLiveVoiceAction('turn', s.text, s.force503);
         }));
+        box.querySelector('[data-vc-confirm]')?.addEventListener('click', () => sendLiveVoiceAction('turn', C.lang === 'nl' ? 'Ja, graag' : 'Yes, please'));
 
         const micBtn = box.querySelector('[data-vc-mic]');
         if (micBtn && SR) {
