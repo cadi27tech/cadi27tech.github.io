@@ -1,10 +1,10 @@
-// Minimal static server for dist/ (local preview and QA). node scripts/serve.mjs [port]
+// Minimal static server for dist/ (local preview and QA). node scripts/serve.mjs [port]; AC_SERVE_ROOT=<dir> serves another folder
 // Byte ranges are served for media, so <video> seeks and loops the way it does on the real host.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { join, extname, dirname } from 'node:path';
+import { join, extname, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const ROOT = process.env.AC_SERVE_ROOT ? resolve(process.env.AC_SERVE_ROOT) : join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.pdf': 'application/pdf' };
 export function serve(port = 4321) {
   return new Promise((res) => {

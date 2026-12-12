@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { analytics } from '../src/analytics.mjs';
+import { heroMatrix } from './qa-hero-matrix.mjs';
 // The site's own first-party analytics Worker (src/analytics.mjs) is the one off-host origin allowed; nothing else may load.
 const FIRST_PARTY = analytics && analytics.endpoint ? new URL(analytics.endpoint).origin : null;
 const ownHost = (u, base) => u.startsWith(base) || /^(data|blob):/.test(u) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u) || (FIRST_PARTY && u.startsWith(FIRST_PARTY + '/'));
@@ -17,6 +18,30 @@ const JARGON = /\b(workflows?|n8n|zapier|webhooks?|API|LLMs?(?!\.txt)|agentic)\b
 const MARKERS = /\[(CONFIRM|EST|VERIFY|TODO|SAMPLE)[^\]]*\]|Figure pending/;
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+
+// In the page: the ticket's state as drawn, and every way it can contradict itself
+const TICKET_STATE = () => {
+  const li = [...document.querySelectorAll('.au-tk-steps li')], N = li.length, errs = [];
+  const foot = (document.querySelector('[data-tk-state]') || {}).textContent || '';
+  const done = li.map((l) => l.classList.contains('is-done')), act = li.map((l) => l.classList.contains('is-active'));
+  const n = done.indexOf(false) < 0 ? N : done.indexOf(false);
+  if (done.slice(n).some(Boolean)) errs.push('a later step is done before an earlier one');
+  if (act.filter(Boolean).length > 1) errs.push('more than one active step');
+  const ai = act.indexOf(true);
+  if (ai >= 0 && ai !== n) errs.push(`active step ${ai + 1} is not the next one (${n + 1})`);
+  li.forEach((l, i) => {
+    const k = l.querySelector('.au-tk-k'), tm = l.querySelector('.au-tk-t'), lab = k.textContent.trim(), dk = k.dataset.k;
+    const timeShown = getComputedStyle(tm).color !== 'rgba(0, 0, 0, 0)' && +getComputedStyle(tm).opacity > 0.5;
+    if (done[i] && lab !== dk) errs.push(`step ${i + 1} done but labelled "${lab}" (want "${dk}")`);
+    if (done[i] && !timeShown) errs.push(`step ${i + 1} done without a time`);
+    if (!done[i] && lab === dk) errs.push(`step ${i + 1} pending but labelled "${lab}"`);
+    if (!done[i] && timeShown) errs.push(`step ${i + 1} pending but shows a time`);
+  });
+  const gate = li.findIndex((l) => l.classList.contains('is-gate'));
+  const want = n >= N ? `Logged, ${N} of ${N}` : ai >= 0 && ai === gate ? 'Held for approval' : n === 0 && ai < 0 ? 'Waiting for the next run' : `Running, step ${n + 1} of ${N}`;
+  if (foot.trim() !== want) errs.push(`footer "${foot.trim()}" (want "${want}")`);
+  return { errs, foot: foot.trim(), rows: li.map((l) => `${l.classList.contains('is-done') ? 'done' : l.classList.contains('is-active') ? 'active' : 'pending'}:${l.querySelector('.au-tk-k').textContent.trim()}`) };
+};
 
 export async function landingChecks({ b, base, fail, log = console.log }) {
   const dist = 'dist';
@@ -114,8 +139,8 @@ export async function landingChecks({ b, base, fail, log = console.log }) {
     if (cls > 0.02) fail(`${vname} ${PATH} CLS ${cls} (target 0)`);
     if (bytes / 1024 > BUDGET.pageKB) fail(`${vname} ${PATH} weight ${(bytes / 1024).toFixed(0)} KB > ${BUDGET.pageKB} KB without video`);
     if (mobile) {
-      // Mobile first screen: H1, the one line, the CTA and the hero plate, without scrolling
-      const above = await p.evaluate(() => ['#au-h1', '.au-sub-short', '.au-hero .ctas .btn', '.au-media'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, r.top >= 0 && r.top < innerHeight - 40]; }));
+      // Mobile first screen: H1, the full sub, the CTA and the three checks, without scrolling (the matrix checks every size)
+      const above = await p.evaluate(() => ['#au-h1', '.au-sub', '.au-hero .ctas .btn', '.au-micro'].map((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return [s, getComputedStyle(e).display !== 'none' && r.top >= 0 && r.bottom <= innerHeight]; }));
       for (const [s, ok] of above) if (!ok) fail(`mobile first screen: ${s} not visible without scrolling`);
     }
     const a11y = await p.evaluate((mobile) => {
@@ -191,7 +216,13 @@ export async function landingChecks({ b, base, fail, log = console.log }) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const p = await ctx.newPage();
     const third = []; p.on('request', (r) => { if (!ownHost(r.url(), base)) third.push(r.url()); });
-    await p.goto(`${base}${PATH}?gclid=test&utm_source=google&utm_medium=cpc&utm_campaign=qa&g=accountants`, { waitUntil: 'networkidle' });
+    await p.goto(`${base}${PATH}?gclid=test&utm_source=google&utm_medium=cpc&utm_campaign=qa&g=accountants&kw=qa%20keyword&mt=e&cur=eur`, { waitUntil: 'networkidle' });
+    // the first view is the offer alone: the bar waits for the first scroll (or 6 s)
+    if (await p.locator('[data-consent]').isVisible()) fail('consent: banner shown on the first view, before any scroll');
+    await p.mouse.wheel(0, 60);
+    await p.locator('[data-consent]').waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
     const sheet = await p.evaluate(() => { const c = document.querySelector('[data-consent]'), r = c.getBoundingClientRect(), cta = document.querySelector('.au-hero .ctas .btn').getBoundingClientRect(), bs = [...c.querySelectorAll('[data-consent-choice]')].map((x) => { const q = x.getBoundingClientRect(), cs = getComputedStyle(x); return [Math.round(q.width), Math.round(q.height), cs.backgroundColor, cs.color, cs.fontSize]; }); return { shown: !c.hidden && r.height > 0, top: r.top, ctaBottom: cta.bottom, bs, dl: JSON.stringify(window.dataLayer || []) }; });
     if (!sheet.shown) fail('consent: banner not shown on first visit');
     if (sheet.top < sheet.ctaBottom) fail(`consent: banner (top ${Math.round(sheet.top)}) covers the hero CTA (bottom ${Math.round(sheet.ctaBottom)}) on a phone`);
@@ -202,11 +233,43 @@ export async function landingChecks({ b, base, fail, log = console.log }) {
     const after = await p.evaluate(() => ({ shown: !document.querySelector('[data-consent]').hidden, stored: localStorage.getItem('ac-consent'), api: window.auConsent && window.auConsent.get(), upd: (window.dataLayer || []).some((x) => x && x[0] === 'consent' && x[1] === 'update'), f: Object.fromEntries([...document.querySelectorAll('#au-form input[type=hidden]')].map((i) => [i.name, i.value])) }));
     log(`consent ${choice}: stored ${after.stored}, banner after reload ${after.shown ? 'shown' : 'hidden'}; fields gclid=${after.f.gclid} utm_source=${after.f.utm_source} g=${after.f.g} consent_ad_user_data=${after.f.consent_ad_user_data}`);
     if (after.shown || after.stored !== choice || after.api !== choice || !after.upd) fail(`consent ${choice}: choice not kept or not applied: ${JSON.stringify(after)}`);
-    if (after.f.gclid !== 'test' || after.f.utm_source !== 'google' || after.f.utm_medium !== 'cpc' || after.f.utm_campaign !== 'qa' || after.f.g !== 'accountants' || !after.f.landing_ts || after.f.consent_ad_user_data !== choice || after.f.consent_ad_personalization !== choice) fail(`attribution fields not filled from the landing URL: ${JSON.stringify(after.f)}`);
+    // Accept: the attribution is kept for the visit (sessionStorage) and fills the form after a reload without parameters.
+    // Reject: nothing is kept on the device, so a reload without parameters starts empty.
+    if (choice === 'granted' && (after.f.gclid !== 'test' || after.f.utm_source !== 'google' || after.f.utm_medium !== 'cpc' || after.f.utm_campaign !== 'qa' || after.f.g !== 'accountants' || after.f.kw !== 'qa keyword' || after.f.mt !== 'e' || !after.f.landing_ts || after.f.consent_ad_user_data !== choice || after.f.consent_ad_personalization !== choice)) fail(`attribution fields not kept for the visit after Accept: ${JSON.stringify(after.f)}`);
+    if (choice === 'denied' && (after.f.gclid || after.f.utm_source || after.f.kw || after.f.consent_ad_user_data !== 'denied')) fail(`attribution kept on the device after Reject: ${JSON.stringify(after.f)}`);
+    const ss = await p.evaluate(() => sessionStorage.getItem('ac-attr'));
+    if ((choice === 'granted') !== !!ss) fail(`consent ${choice}: ac-attr in sessionStorage is ${ss ? 'set' : 'empty'}`);
     // Re-open from the page and the trackConversion hook obeys the choice
     const hook = await p.evaluate(() => window.trackConversion('qa_test', {}));
     if (hook !== (choice === 'granted')) fail(`consent ${choice}: trackConversion returned ${hook}`);
     if (third.length) fail(`consent ${choice}: third-party requests ${third.slice(0, 3).join(', ')}`);
+    await ctx.close();
+  }
+
+  // ---- Consent timing: with no scroll at all, the bar opens after 6 s; the form fields carry the landing URL in memory
+  {
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } });
+    const p = await ctx.newPage();
+    await p.goto(`${base}${PATH}?gclid=test&utm_source=google&cid=123&agid=456&kw=bookkeeping%20automation&mt=p&dev=c&net=g&cur=gbp`, { waitUntil: 'load' });
+    await p.waitForTimeout(5000);
+    const early = await p.locator('[data-consent]').isVisible();
+    await p.waitForTimeout(1600);
+    const late = await p.locator('[data-consent]').isVisible();
+    const st = await p.evaluate(() => ({ ls: localStorage.length, ss: sessionStorage.length, cur: document.getElementById('c-cur').value, f: Object.fromEntries([...document.querySelectorAll('#au-form input[type=hidden]')].map((i) => [i.name, i.value])) }));
+    log(`consent timing: at 5 s ${early ? 'shown' : 'hidden'}, at 6.6 s ${late ? 'shown' : 'hidden'}; storage ${st.ls}/${st.ss}; calculator ${st.cur}; kw=${st.f.kw}`);
+    if (early || !late) fail(`consent timing: the bar must open at 6 s without a scroll (5 s ${early}, 6.6 s ${late})`);
+    if (st.ls || st.ss) fail(`consent timing: device storage used before a choice (local ${st.ls}, session ${st.ss})`);
+    if (st.cur !== 'GBP') fail(`currency: ?cur=gbp gave ${st.cur}`);
+    if (st.f.cid !== '123' || st.f.agid !== '456' || st.f.kw !== 'bookkeeping automation' || st.f.mt !== 'p' || st.f.dev !== 'c' || st.f.net !== 'g' || st.f.cur !== 'gbp' || st.f.gclid !== 'test') fail(`ad values not in the form fields: ${JSON.stringify(st.f)}`);
+    await ctx.close();
+  }
+  // ---- Currency: ?cur= first, then the UK time zones, else euros
+  for (const [tz, q, want] of [['Europe/London', '', 'GBP'], ['Europe/Belfast', '', 'GBP'], ['Europe/Dublin', '', 'EUR'], ['Europe/London', '?cur=eur', 'EUR'], ['Europe/Bucharest', '?cur=gbp', 'GBP']]) {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: tz });
+    const p = await ctx.newPage();
+    await p.goto(`${base}${PATH}${q}`, { waitUntil: 'load' });
+    const got = await p.evaluate(() => ({ v: document.getElementById('c-cur').value, m: document.querySelector('[data-out="money"]').textContent }));
+    if (got.v !== want || !got.m.startsWith(want)) fail(`currency: ${tz} ${q || '(no ?cur)'} gave ${got.v} "${got.m}", expected ${want}`);
     await ctx.close();
   }
 
@@ -224,6 +287,18 @@ export async function landingChecks({ b, base, fail, log = console.log }) {
       const r0 = await at(Math.max(0.02, t[0] - 0.65)), r2 = await at(t[2] + 0.06), r3 = await at(t[3] + 0.06);
       log(`ticket sync (default): before ${r0.filter(Boolean).length} lit, sign-off ${r2.filter(Boolean).length} lit, done ${r3.filter(Boolean).length} lit`);
       if (r0.some(Boolean) || r2.filter(Boolean).length !== 3 || !r2[2] || r3.filter(Boolean).length !== 4) fail(`ticket not in sync with the loop: ${JSON.stringify([r0, r2, r3])}`);
+      // The ticket never contradicts itself (round 22: step 4 read "Done" beside --:--:-- under "Running, step 4 of 4"):
+      // done steps lead, each with its done label and a time; every other step shows a pending label and no time; at most
+      // one step is active, the one after the done ones; the footer names the same state. Checked at every step edge.
+      const times = [0.02, ...t.flatMap((x) => [x - 0.62, x - 0.3, x + 0.06]), 7.2].filter((x) => x > 0 && x < 7.33);
+      const bad = [];
+      for (const x of times) {
+        await at(x);
+        const st = await p.evaluate(TICKET_STATE);
+        if (st.errs.length) bad.push(`${x.toFixed(2)} s: ${st.errs.join('; ')} [${st.rows.join(' | ')} | ${st.foot}]`);
+      }
+      log(`ticket consistency: ${times.length} loop times, ${bad.length} inconsistent`);
+      bad.slice(0, 4).forEach((m) => fail(`ticket state at ${m}`));
     }
     await ctx.close();
     const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -231,6 +306,7 @@ export async function landingChecks({ b, base, fail, log = console.log }) {
     await p2.goto(`${base}${PATH}`, { waitUntil: 'networkidle' });
     const rm = await p2.evaluate(() => ({ still: document.querySelector('.au-media').classList.contains('is-still'), img: document.querySelector('.au-img').currentSrc, playing: [...document.querySelectorAll('video')].some((v) => !v.paused), done: document.querySelectorAll('.au-tk-steps li.is-done').length }));
     if (!rm.still || !/-still-/.test(rm.img) || rm.playing || rm.done !== 4) fail(`reduced motion hero: ${JSON.stringify(rm)}`);
+    { const st = await p2.evaluate(TICKET_STATE); if (st.errs.length) fail(`reduced motion ticket: ${st.errs.join('; ')}`); }
     await ctx2.close();
   }
 
@@ -259,4 +335,6 @@ export async function landingChecks({ b, base, fail, log = console.log }) {
     if (['accountants', 'orders'].includes(g) && !live) fail(`variant ${g} should be live`);
   }
   await ctx.close();
+  // Hero and consent bar on every screen size (phones to 3440 wide), every live variant, with and without the bar
+  await heroMatrix({ b, base, fail, log });
 }

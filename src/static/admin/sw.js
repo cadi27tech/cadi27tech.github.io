@@ -1,12 +1,13 @@
 // Service worker for the site admin only (scope /admin/). Caches the app shell so the app opens offline; never caches API
-// data (the API is another origin and is not touched here). The public site has no service worker.
-const CACHE = 'ac-admin-v1';
-const SHELL = ['/admin/', '/admin/app.css', '/admin/app.js', '/admin/config.js', '/admin/manifest.webmanifest', '/admin/icons/icon-192.png',
+// data here (the API is another origin; the page itself keeps its last loaded data in the 'ac-admin-data' cache for offline
+// reading). The public site has no service worker.
+const CACHE = 'ac-admin-v3';
+const SHELL = ['/admin/', '/admin/app.css', '/admin/vault.css', '/admin/vault-data.js', '/admin/vault.js', '/admin/app.js', '/admin/config.js', '/admin/manifest.webmanifest', '/admin/icons/icon-192.png',
   '/assets/fonts/instrument-sans.woff2', '/assets/fonts/plex-mono-400.woff2', '/assets/fonts/plex-mono-500.woff2', '/assets/fonts/newsreader.woff2'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ac-admin-v') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
@@ -25,7 +26,9 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Site admin', body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    await self.registration.showNotification(d.title || 'Site admin', { body: d.body || '', tag: d.tag || 'ac', renotify: true, data: { url: d.url || '/admin/' }, icon: '/admin/icons/icon-192.png', badge: '/admin/icons/badge-96.png', timestamp: d.ts || Date.now() });
+    await self.registration.showNotification(d.title || 'Site admin', { body: d.body || '', tag: d.tag || 'ac', renotify: true, requireInteraction: !!d.critical, data: { url: d.url || '/admin/#alerts' }, icon: '/admin/icons/icon-192.png', badge: '/admin/icons/badge-96.png', timestamp: d.ts || Date.now() });
+    // app icon badge: a plain mark until the app is opened and sets the unread count
+    try { if (self.navigator.setAppBadge) await self.navigator.setAppBadge(); } catch (x) {}
     for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: 'push', data: d });
   })());
 });

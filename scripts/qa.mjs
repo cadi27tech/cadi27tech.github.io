@@ -1,7 +1,8 @@
 // Visual QA into qa/. Two passes, desktop + mobile:
 // 1. Reduced motion: full-page screenshots of every key page (the final, readable state), status, overflow, console errors.
 // 2. Motion: the home page as a visitor sees it. Preloader clears, viewport screenshots down the scroll, seam slider keyboard check, LCP and CLS.
-// 3. Landing: /automation/ static and live checks (scripts/qa-landing.mjs): dashes, jargon, links, budgets, a11y, contrast, focus, CLS, variants, form.
+// 3. Landing: /automation/ static and live checks (scripts/qa-landing.mjs): dashes, jargon, links, budgets, a11y, contrast, focus, CLS, variants, form,
+//    and the hero and consent-bar matrix over 21 screen sizes (scripts/qa-hero-matrix.mjs).
 // node scripts/qa.mjs [baseUrl]  (default: local dist/ on :4321)
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';

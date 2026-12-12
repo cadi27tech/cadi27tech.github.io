@@ -300,17 +300,18 @@
     const c = counter(el, countW[i]);
     if (!c) return;
     const delay = el.closest('.hero') ? heroDelay / 1000 + 0.5 : 0;
-    ST.create({ trigger: el, start: 'top 92%', once: true, onEnter: () => G.to(c.o, { v: c.target, duration: 1.8, delay, ease: 'expo.out', onUpdate: c.draw }) });
+    ST.create({ trigger: el, start: 'top bottom', once: true, onEnter: () => G.to(c.o, { v: c.target, duration: 1.8, delay, ease: 'expo.out', onUpdate: c.draw }) });
   });
 
   // Reveals (opacity only, never visibility, so keyboard focus still reaches everything).
-  // Landing pages run the brief's tighter timing: .8s on the same expo-out reveal curve, 24px of travel.
+  // Landing pages run the brief's tighter timing: .8s on the same expo-out reveal curve, 24px of travel, and reveal as soon as
+  // an element enters (a heading in the foot of the first screen is drawn, not left as an empty band).
   const landingPage = root.classList.contains('is-landing');
   $$('[data-reveal]').forEach((el) => {
     const delay = (parseFloat(el.style.getPropertyValue('--d')) || 0) / 1000;
     // CSS hover transitions on transform would fight the tween, so they are parked until it finishes.
     el.style.transition = 'none';
-    G.from(el, { y: landingPage ? 24 : 36, opacity: 0, duration: landingPage ? 0.8 : 1.1, delay, ease: 'expo.out', clearProps: 'transform,opacity', onComplete: () => { el.style.transition = ''; }, scrollTrigger: { trigger: el, start: 'top 90%', once: true, onEnter: () => el.classList.add('is-in') } });
+    G.from(el, { y: landingPage ? 24 : 36, opacity: 0, duration: landingPage ? 0.8 : 1.1, delay, ease: 'expo.out', clearProps: 'transform,opacity', onComplete: () => { el.style.transition = ''; }, scrollTrigger: { trigger: el, start: landingPage ? 'top bottom' : 'top 90%', once: true, onEnter: () => el.classList.add('is-in') } });
   });
   $$('.label i').forEach((i) => G.from(i, { scaleX: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: i, start: landingPage ? 'top bottom' : 'top 92%', once: true } }));
 

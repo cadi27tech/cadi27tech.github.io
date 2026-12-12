@@ -1,5 +1,6 @@
 /* First-party analytics for adriancapraru.com (collector: website/analytics-worker). No cookies, no third parties, no deps.
-   Before Accept on the consent banner (no choice, or Reject) t.js writes nothing to the device: every page view is its own
+   Runs for every visitor with no click. Before Accept on the consent banner (no choice, or Reject) t.js writes nothing to the
+   device and reads only the visitor's own choices (consent, opt-out, admin device flag): every page view is its own
    unlinked record (counts, heatmaps, funnel). After Accept (localStorage ac-consent = granted, set by the banner) a random
    visit id is kept in sessionStorage so page views form one timeline. Do Not Track / GPC: one aggregate page view only.
    Sends: page view, engaged time (visible + active), scroll depth, section attention, clicks (x % of width, y px from the
@@ -27,8 +28,12 @@
   var flush = function () { clearTimeout(tm); tm = 0; if (Q.length) { save(); post({ s: s.id, i: pv, c: lk ? 1 : 0, p: path, g: g || s.g || '', vc: vc, wd: N.webdriver ? 1 : 0, t: Q.splice(0, 40) }); } };
   var push = function (o, fast) { Q.push(o); if (fast) flush(); else if (!tm) tm = setTimeout(flush, 4e3); };
   var ref = ''; try { ref = D.referrer ? new URL(D.referrer).host : ''; } catch (e) {}
+  // ad attribution read from the landing URL only (no device storage): utm tags, click id present (yes/no, the id itself is
+  // sent only with an enquiry) and the Google Ads ValueTrack values campaign id, ad group id, keyword, match type, device,
+  // network, plus the campaign's currency (cur)
   push({ t: 'pv', n: fresh ? 1 : 0, r: ref == L.host ? '' : ref, u: ['source', 'medium', 'campaign', 'term', 'content'].map(function (k) { return (q.get('utm_' + k) || '').slice(0, 100); }),
     k: ['gclid', 'gbraid', 'wbraid'].map(function (k) { return q.get(k) ? 1 : 0; }), tst: /^test$/i.test(q.get('gclid') || q.get('utm_source') || '') ? 1 : 0,
+    a: ['cid', 'agid', 'kw', 'mt', 'dev', 'net', 'cur'].map(function (k) { return (q.get(k) || '').slice(0, 100); }),
     vw: vw, vh: innerHeight, dh: dh(), lg: (N.language || '').slice(0, 12), tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || '').slice(0, 40) }, 1);
 
   // consent changes on this page: Accept links this page view to the visit; Reject drops the stored visit id

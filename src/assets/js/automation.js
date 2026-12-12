@@ -40,6 +40,8 @@
   const showConsent = (focus) => {
     if (!consentEl) return;
     consentEl.hidden = false; d.documentElement.classList.add('has-consent');
+    // reserve the bar's height at the foot of the page, so it never covers the last content
+    d.documentElement.style.setProperty('--consent-h', `${consentEl.offsetHeight}px`);
     requestAnimationFrame(() => consentEl.classList.add('is-on'));
     if (focus) $('[data-consent-choice]', consentEl).focus();
   };
@@ -56,21 +58,31 @@
   if (consentEl) {
     $$('[data-consent-choice]', consentEl).forEach((b) => b.addEventListener('click', () => choose(b.dataset.consentChoice)));
     $$('[data-consent-open]').forEach((b) => b.addEventListener('click', () => showConsent(true)));
-    if (!consentNow) showConsent(false);
-    else if (consentNow === 'granted') loadTags();
+    // No choice yet: the bar waits for the first scroll or 6 s, whichever comes first, so the first view is the offer alone.
+    // Every tag stays denied by default until Accept, so nothing third-party runs in the meantime.
+    if (!consentNow) {
+      let tm = 0;
+      const arm = () => { clearTimeout(tm); w.removeEventListener('scroll', arm); if (!consentNow && consentEl.hidden) showConsent(false); };
+      tm = setTimeout(arm, 6000);
+      w.addEventListener('scroll', arm, { passive: true });
+    } else if (consentNow === 'granted') loadTags();
   }
 
-  // ---------- Ad attribution: click ids and UTM tags from the landing URL, kept for the visit (research 23 s.4) ----------
-  const ATTR = ['gclid', 'gbraid', 'wbraid', 'g', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  // ---------- Ad attribution: click ids, UTM tags and ValueTrack values from the landing URL (research 23 s.4) ----------
+  // Held in memory and in the form's hidden fields. Only after Accept is it also kept in sessionStorage for the visit (so a
+  // second page in the tab keeps it); Reject removes it. No device storage is read or written before a choice.
+  const ATTR = ['gclid', 'gbraid', 'wbraid', 'g', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'cid', 'agid', 'kw', 'mt', 'dev', 'net', 'cur'];
+  const SS = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* storage off */ } }, del: (k) => { try { sessionStorage.removeItem(k); } catch (e) { /* storage off */ } } };
   const attr = (() => {
     let a = {};
-    try { a = JSON.parse(sessionStorage.getItem('ac-attr') || '{}') || {}; } catch (e) { a = {}; }
+    if (consentNow === 'granted') { try { a = JSON.parse(SS.get('ac-attr') || '{}') || {}; } catch (e) { a = {}; } }
     const q = new URLSearchParams(location.search);
     if (ATTR.some((k) => q.get(k))) ATTR.forEach((k) => { if (q.get(k)) a[k] = q.get(k).slice(0, 200); });
     if (!a.landing_ts) a.landing_ts = new Date().toISOString();
-    try { sessionStorage.setItem('ac-attr', JSON.stringify(a)); } catch (e) { /* storage off: the values still fill this page's form */ }
     return a;
   })();
+  const keepAttr = () => { if (consentNow === 'granted') SS.set('ac-attr', JSON.stringify(attr)); else if (consentNow === 'denied') SS.del('ac-attr'); };
+  keepAttr();
   const fillAttr = (f) => {
     if (!f) return;
     ATTR.concat('landing_ts').forEach((k) => { if (f.elements[k]) f.elements[k].value = attr[k] || ''; });
@@ -78,7 +90,7 @@
     ['consent_ad_user_data', 'consent_ad_personalization'].forEach((k) => { if (f.elements[k]) f.elements[k].value = c; });
   };
   fillAttr($('#au-form'));
-  d.addEventListener('consent-change', () => fillAttr($('#au-form')));
+  d.addEventListener('consent-change', () => { keepAttr(); fillAttr($('#au-form')); });
 
   // ---------- Expand paths: secondary links to the deeper site pages and the inline expanders, tracked ----------
   d.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('[data-track]'); if (a) track(a.dataset.track, { target: a.dataset.target || a.getAttribute('href') || '' }); });
@@ -96,14 +108,20 @@
   const media = $('.au-media'), pauseBtn = $('.au-pause'), ticket = $('[data-ticket]'), plate = $('.au-plate');
   let video = $('video.au-video', media || d);
   let paused = false, inView = true;
+  // round 27: phones show the still render, so the paper stack and its seam are always in view after the run card (the
+  // loop, zoomed to the stack, passes through frames where the stack is still forming)
+  if (media && matchMedia('(max-width: 47.99rem)').matches) media.classList.add('is-still');
   let still = !video || !media || media.classList.contains('is-still');
   const rows = ticket ? $$('.au-tk-steps li', ticket) : [];
   const stateEl = ticket && $('[data-tk-state]', ticket);
   const gate = rows.find((r) => r.classList.contains('is-gate'));
-  const gateK = gate && $('.au-tk-k', gate), gateLabel = gateK ? gateK.textContent : '';
+  // Each step's key reads its done label (data-k) only once the step is done; before that a pending label, so a step never
+  // says "Done" while its time still shows --:--:--: the gate waits for a person, the last step is sending, others queue.
+  const keyOf = (r) => $('.au-tk-k', r);
+  const doneK = (r) => { const k = keyOf(r); return k ? (k.dataset.k || k.textContent) : ''; };
+  const pendingK = (r, i, active) => (r === gate ? (active ? 'Waiting for a person' : 'Needs sign-off') : !active ? 'Queued' : i === rows.length - 1 ? 'Sending' : 'In progress');
   const complete = () => {
-    rows.forEach((r) => { r.classList.add('is-done'); r.classList.remove('is-active'); });
-    if (gateK) gateK.textContent = gateLabel;
+    rows.forEach((r) => { r.classList.add('is-done'); r.classList.remove('is-active'); const k = keyOf(r); if (k) k.textContent = doneK(r); });
     if (stateEl) stateEl.textContent = `Logged, ${rows.length} of ${rows.length}`;
   };
   const goStill = () => {
@@ -131,8 +149,7 @@
     const key = n * 10 + (active + 1);
     if (key === shown) return;
     shown = key;
-    rows.forEach((r, i) => { r.classList.toggle('is-done', i < n); r.classList.toggle('is-active', i === active); });
-    if (gateK) gateK.textContent = gate.classList.contains('is-active') ? 'Waiting for a person' : gateLabel;
+    rows.forEach((r, i) => { r.classList.toggle('is-done', i < n); r.classList.toggle('is-active', i === active); const k = keyOf(r); if (k) k.textContent = i < n ? doneK(r) : pendingK(r, i, i === active); });
     if (stateEl) stateEl.textContent = n >= rows.length ? `Logged, ${rows.length} of ${rows.length}` : (rows[active] === gate ? 'Held for approval' : n === 0 && !lead ? 'Waiting for the next run' : `Running, step ${n + 1} of ${rows.length}`);
   };
   const atTime = (t) => {
@@ -144,6 +161,8 @@
     const next = sync[n];
     drawTicket(n, next != null && (t >= next - 0.6 || rows[n] === gate));
   };
+  // QA hook: draw the ticket as it stands at a loop time (qa-landing checks the states stay consistent)
+  if (sync && rows.length) w.__auTicketAt = (t) => { const was = still; still = false; atTime(t); still = was; };
   if (video && !still && !reduce && sync && rows.length) {
     if ('requestVideoFrameCallback' in video) {
       const cb = (now, meta) => { if (!video) return; atTime(meta.mediaTime); video.requestVideoFrameCallback(cb); };
@@ -195,6 +214,12 @@
     const weeks = +calc.dataset.weeks || 46;
     const el = (id) => $(`#${id}`, calc);
     const people = el('c-people'), hours = el('c-hours'), rate = el('c-rate'), share = el('c-share'), cur = el('c-cur');
+    // Currency: ?cur=eur|gbp from the ad (set per campaign) first, else the UK time zones start in pounds, else euros.
+    // Nothing is stored; the time zone is read in the browser only.
+    const qc = (new URLSearchParams(location.search).get('cur') || '').toLowerCase();
+    let tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { tz = ''; }
+    if (cur) cur.value = qc === 'gbp' || qc === 'eur' ? qc.toUpperCase() : /^Europe\/(London|Belfast)$/.test(tz) ? 'GBP' : 'EUR';
     const out = (k) => $(`[data-out="${k}"]`, calc);
     const nf = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
     const fill = (r) => r.style.setProperty('--p', `${((r.value - r.min) / (r.max - r.min)) * 100}%`);
@@ -282,8 +307,12 @@
       });
     });
 
+    // Booking: after the form, the call slot is picked in the booking tool (new tab); the email reply stays as the fallback
+    $$('[data-book-link]').forEach((a) => a.addEventListener('click', () => track('booking_click', { target: 'booking-tool' })));
     const finish = (msg) => {
       form.hidden = true; done.hidden = false;
+      // round 28: step 01 is done, step 02 (pick a time) is the current step
+      $$('[data-next-step]').forEach((li) => li.setAttribute('aria-current', 'step'));
       if (msg) $('[data-done-msg]', done).innerHTML = msg;
       done.focus({ preventScroll: true });
       done.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
@@ -318,8 +347,8 @@ Ad click: ${ad.gclid || ad.gbraid || ad.wbraid}` : ''}${ad.utm_source ? `
 Source: ${[ad.utm_source, ad.utm_medium, ad.utm_campaign, ad.utm_term].filter(Boolean).join(' / ')}` : ''}`;
         const href = `mailto:${mail}?subject=${encodeURIComponent('Free audit request')}&body=${encodeURIComponent(body)}`;
         finish(local
-          ? 'Booking opens in January. Development mode: no form endpoint is set, so nothing was sent. The payload is in the browser console.'
-          : `Online booking opens in January. To hold a place now, <a class="ulink" href="${esc(href)}">send these details by email</a>, and a reply with times follows.`);
+          ? 'Development mode: no form endpoint is set, so nothing was sent. The payload is in the browser console.'
+          : `The details were not sent from this page. Pick a time below, or <a class="ulink" href="${esc(href)}">send these details by email</a> and a reply with times follows.`);
         return;
       }
       submit.setAttribute('aria-busy', 'true');
@@ -339,13 +368,19 @@ Source: ${[ad.utm_source, ad.utm_medium, ad.utm_campaign, ad.utm_term].filter(Bo
     });
   }
 
-  // ---------- Sticky CTA on phones: shown between the hero CTA and the form ----------
+  // ---------- Header CTA: outlined while the hero CTA is on screen, filled once it scrolls away ----------
   const sticky = $('.au-sticky'), heroCta = $('.au-hero .ctas'), book = $('#book');
+  if (heroCta && 'IntersectionObserver' in w) new IntersectionObserver(([e]) => { d.documentElement.classList.toggle('au-past-hero', !e.isIntersecting); }).observe(heroCta);
+  else d.documentElement.classList.add('au-past-hero');
+
+  // ---------- Sticky CTA on phones: shown between the hero CTA and the form ----------
   if (sticky && heroCta && book && 'IntersectionObserver' in w && matchMedia('(max-width: 63.99rem)').matches) {
     sticky.hidden = false;
     const seen = { hero: true, book: false };
     // Hidden while the hero CTA, any other inline CTA (calculator) or the form is on screen: never two identical buttons at once.
     const inline = $$('main [data-cta]').filter((a) => !a.closest('.au-hero') && !a.closest('.au-sticky'));
+    // round 28: also hidden while the run card is on screen, so the bar never cuts the card mid-row
+    if (ticket) inline.push(ticket);
     const vis = new Set();
     const io = new IntersectionObserver((es) => {
       es.forEach((e) => { if (e.target === book) seen.book = e.isIntersecting; else if (e.target === heroCta) seen.hero = e.isIntersecting; else if (e.isIntersecting) vis.add(e.target); else vis.delete(e.target); });

@@ -1,50 +1,160 @@
 {
- "generated": "2026-12-04T10:20:24.147Z",
+ "generated": "2026-12-04T13:02:03.675Z",
  "pages": {
   "/automation/": {
    "m": {
-    "file": "automation-m.webp",
+    "tiles": [
+     {
+      "file": "automation-m-0.webp",
+      "ih": 8000
+     },
+     {
+      "file": "automation-m-1.webp",
+      "ih": 8000
+     },
+     {
+      "file": "automation-m-2.webp",
+      "ih": 8000
+     },
+     {
+      "file": "automation-m-3.webp",
+      "ih": 8000
+     },
+     {
+      "file": "automation-m-4.webp",
+      "ih": 8000
+     },
+     {
+      "file": "automation-m-5.webp",
+      "ih": 2994
+     }
+    ],
     "w": 390,
-    "dh": 18905,
-    "iw": 330,
-    "ih": 16000
+    "dh": 21497,
+    "iw": 780,
+    "ih": 42994
    },
    "t": {
-    "file": "automation-t.webp",
+    "tiles": [
+     {
+      "file": "automation-t-0.webp",
+      "ih": 5333
+     },
+     {
+      "file": "automation-t-1.webp",
+      "ih": 5333
+     },
+     {
+      "file": "automation-t-2.webp",
+      "ih": 1563
+     }
+    ],
     "w": 768,
-    "dh": 16083,
+    "dh": 18344,
     "iw": 512,
-    "ih": 10722
+    "ih": 12229
    },
    "d": {
-    "file": "automation-d.webp",
+    "tiles": [
+     {
+      "file": "automation-d-0.webp",
+      "ih": 4000
+     },
+     {
+      "file": "automation-d-1.webp",
+      "ih": 3675
+     }
+    ],
     "w": 1440,
-    "dh": 13375,
+    "dh": 15350,
     "iw": 720,
-    "ih": 6688
+    "ih": 7675
    }
   },
   "/": {
    "m": {
-    "file": "home-m.webp",
+    "tiles": [
+     {
+      "file": "home-m-0.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-1.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-2.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-3.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-4.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-5.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-6.webp",
+      "ih": 8000
+     },
+     {
+      "file": "home-m-7.webp",
+      "ih": 5976
+     }
+    ],
     "w": 390,
-    "dh": 30869,
-    "iw": 202,
-    "ih": 16000
+    "dh": 30988,
+    "iw": 780,
+    "ih": 61976
    },
    "t": {
-    "file": "home-t.webp",
+    "tiles": [
+     {
+      "file": "home-t-0.webp",
+      "ih": 5333
+     },
+     {
+      "file": "home-t-1.webp",
+      "ih": 5333
+     },
+     {
+      "file": "home-t-2.webp",
+      "ih": 5333
+     },
+     {
+      "file": "home-t-3.webp",
+      "ih": 226
+     }
+    ],
     "w": 768,
-    "dh": 24124,
-    "iw": 509,
-    "ih": 16000
+    "dh": 24339,
+    "iw": 512,
+    "ih": 16225
    },
    "d": {
-    "file": "home-d.webp",
+    "tiles": [
+     {
+      "file": "home-d-0.webp",
+      "ih": 4000
+     },
+     {
+      "file": "home-d-1.webp",
+      "ih": 4000
+     },
+     {
+      "file": "home-d-2.webp",
+      "ih": 821
+     }
+    ],
     "w": 1440,
-    "dh": 17361,
+    "dh": 17642,
     "iw": 720,
-    "ih": 8681
+    "ih": 8821
    }
   }
  }

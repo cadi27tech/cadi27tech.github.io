@@ -326,9 +326,10 @@
 .au-done-k { display: flex; align-items: center; gap: .6rem; margin: 0; color: var(--signal); }
 .au-done-h { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem); }
 .au-done-p { margin: 0; color: #C9D3E0; }
-.au-cal { display: grid; place-content: center; gap: .4rem; min-height: 14rem; margin-top: .5rem; border: 1px dashed var(--line-2); background: rgba(7, 11, 18, .5); color: var(--paper-2); text-align: center; }
-.au-cal p { margin: 0; }
-.au-cal .mono { color: var(--draft); }
+/* After the form: the booking tool first (new tab), the email reply as the quiet fallback */
+.au-done-act { margin: .75rem 0 0; }
+.au-done-alt { margin: 0; color: var(--paper-2); font-size: .92rem; }
+@media (max-width: 30rem) { .au-done-act .btn { width: 100%; justify-content: space-between; } }
 
 /* ---------- Sticky CTA on phones, once the hero CTA has scrolled away ---------- */
 .au-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; padding: 1.5rem var(--gutter) max(.75rem, env(safe-area-inset-bottom)); background: linear-gradient(rgba(7, 11, 18, 0), var(--ink) 45%); transform: translateY(110%); transition: transform .5s var(--ease-move); pointer-events: none; }
@@ -437,14 +438,6 @@
 .au-fit-col.is-not > .mono { color: var(--paper-2); }
 
 /* ---------- 11 After the free fix ---------- */
-.au-after-steps { list-style: none; display: grid; border-top: 1px solid var(--line-2); }
-@media (min-width: 48rem) { .au-after-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.au-after-steps li { padding: 1.75rem 0; border-bottom: 1px solid var(--line); }
-@media (min-width: 48rem) { .au-after-steps li { padding: 2rem 2.5rem 2rem 0; } .au-after-steps li + li { padding-left: 2.5rem; border-left: 1px solid var(--line); } }
-.au-after-steps .mono { color: var(--draft); font-size: .6rem; }
-.au-after-steps h3 { font-size: clamp(1.5rem, 1.25rem + .9vw, 2rem); margin: .8rem 0 .6rem; }
-.au-after-steps p { margin: 0; color: var(--paper-2); }
-.au-bom-h { font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem); margin: clamp(3rem, 2.5rem + 2vw, 4.5rem) 0 1.25rem; max-width: 24ch; }
 
 /* ---------- Rhythm: one divider per seam (the section label), tighter bands; heads use the width on desktop ---------- */
 .au-sec { padding-block: clamp(3rem, 5vw, 5rem); }
@@ -587,9 +580,9 @@
 /* Tablet founder: portrait and lead side by side, the four reasons as a 2 x 2 grid under both */
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .au-op { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
-  .au-op-copy { display: contents; }
   .au-op-fig { grid-column: 1; grid-row: 1; }
-  .au-op-copy > p.au-op-lead { grid-column: 2; grid-row: 1; margin: 0; }
+  .au-op-copy { grid-column: 2; grid-row: 1; }
+  .au-op-copy > p.au-op-lead { margin: 0; }
   .au-reasons { grid-column: 1 / -1; grid-row: 2; margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Data: readable descriptions, using the full width */
@@ -799,7 +792,7 @@
 .au-op-bio { margin: 1.25rem 0 0; color: var(--paper-2); font-size: 1.02rem; line-height: 1.6; max-width: 56ch; }
 .au-op-act { margin: 1.75rem 0 0; }
 @media (min-width: 64rem) { .au-op { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: center; } .au-op-fig { position: static; max-width: 26rem; } }
-@media (max-width: 47.99rem) { .au-op-fig { max-width: 22rem; } }
+@media (max-width: 47.99rem) { .au-op-fig { max-width: none; } .au-op-fig img { aspect-ratio: 1 / 1; object-position: 50% 16%; } }
 .au-why { list-style: none; display: grid; gap: 0 2.5rem; margin-top: clamp(2.5rem, 2rem + 2vw, 3.5rem); border-top: 1px solid var(--line-2); }
 @media (min-width: 48rem) { .au-why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 80rem) { .au-why { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -812,15 +805,74 @@
 /* 08 The no-brainer: what the free fix includes */
 .au-nb { list-style: none; display: grid; gap: 0 2.5rem; border-top: 1px solid var(--line-2); }
 @media (min-width: 48rem) { .au-nb { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 80rem) { .au-nb { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 80rem) { .au-nb { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .au-nb li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: .9rem; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
 .au-nb .tick { margin-top: .45rem; color: var(--draft); }
 .au-nb h3 { font: 400 1.35rem/1.2 var(--serif); margin: 0 0 .3rem; }
 .au-nb p { margin: 0; color: var(--paper-2); }
 /* Landing header: a small Experience link on wide screens */
 .head-link { display: none; }
-@media (min-width: 64rem) { .head-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--paper-2); font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; transition: color var(--t-ui); } .head-link:hover, .head-link:focus-visible { color: var(--paper); } }
+@media (min-width: 48rem) { .head-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--paper-2); font: 500 .7rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; transition: color var(--t-ui); } .head-link:hover, .head-link:focus-visible { color: var(--paper); } }
 
+/* ---------- Round 14: review fixes ---------- */
+/* Chapter ends: the bridge line first, then its action, at every width */
+.au-end .au-end-act { order: 2; }
+/* Laptop: the three result figures fit their columns */
+@media (min-width: 64rem) and (max-width: 89.99rem) { .au-res .au-res-figs .fig { font-size: clamp(2.4rem, 1rem + 2.6vw, 3.3rem); } }
+/* Credentials: one row of three from tablet up */
+@media (min-width: 48rem) { #proof .au-res-rec .au-creds { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Why cards: number, title, line and proof share rows, so the proof dividers align */
+@media (min-width: 48rem) { .au-why { row-gap: 0; } .au-why li { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: .5rem; align-content: start; } .au-why .au-why-pr { margin-top: 0; align-self: start; } }
+/* Folded lists: on phones a closed expander; from tablet up the list shows in full and the toggle is hidden */
+.au-fold { margin-top: 0; }
+.au-fold > summary { margin-top: 1rem; }
+.au-fold .au-reg, .au-fold .au-kv { border-top: 0; padding-left: 0; border-left: 0; margin: 0; }
+@media (min-width: 48rem) { .au-fold > summary { display: none; } }
+/* Header CTA: outlined while the hero CTA is on screen, orange once it scrolls away */
+.is-landing:not(.au-past-hero) .head-cta { background: transparent; border-color: var(--line-2); color: var(--paper); }
+.is-landing:not(.au-past-hero) .head-cta::before { background: var(--paper); }
+/* ---------- Round 15: review fixes ---------- */
+/* Results: wider figure column so "107/107" clears its line; more air between the factory figures; the group heading
+   stays in view beside long lists */
+@media (min-width: 48rem) { .au-res-sys li { grid-template-columns: 10.5rem minmax(0, 1fr) auto; align-items: first baseline; } }
+@media (min-width: 64rem) { .au-res-figs { column-gap: 3rem; } .au-res-h { position: sticky; top: calc(var(--head) + 2rem); align-self: start; } }
+/* Book shares the FAQ's grid line */
+@media (min-width: 64rem) { .au-book-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4rem; } }
+/* Pause motion: a quiet text control, not a second button */
+.au-pause { border-color: transparent; padding: 0 .35rem; color: var(--paper-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: .3em; }
+.au-pause:hover, .au-pause:focus-visible { background: transparent; color: var(--paper); border-color: transparent; text-decoration-color: currentColor; }
+/* Tablet reviews: quotes use the full card width */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-quotes blockquote p { max-width: none; text-wrap: pretty; font-size: 1.45rem; } }
+/* Phones: chapter-end actions are full width, like every other phone CTA */
+@media (max-width: 47.99rem) { .au-end-act .btn { width: 100%; justify-content: space-between; } }
+/* Wide screens: hero chips on one line; result figures keep clear of their neighbours */
+@media (min-width: 90rem) { .au-micro li { white-space: nowrap; } .au-res .au-res-figs .fig { font-size: 3.6rem; } }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-res-figs { column-gap: 2.5rem; } .au-res .au-res-figs .fig { font-size: 2.75rem; } .au-res-h { margin-bottom: .75rem; } }
+/* ---------- Round 16: review fixes ---------- */
+/* Conditions: the last cell spans the gap, so the grid never shows an empty block */
+@media (min-width: 48rem) and (max-width: 79.99rem) { .au-cond dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+@media (min-width: 80rem) { .au-cond dl > div:last-child:nth-child(3n + 2) { grid-column: span 2; } .au-cond dl > div:last-child:nth-child(3n + 1) { grid-column: 1 / -1; } }
+/* Hero byline: who builds it, on every screen */
+.au-by { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0 0; color: var(--paper-2); font-size: .88rem; line-height: 1.4; max-width: 34rem; }
+.au-by img { width: 2.75rem; height: 2.75rem; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 50%; border: 1px solid var(--line-2); background: var(--ink-2); }
+.au-by strong { color: var(--paper); font-weight: 500; }
+@media (min-width: 64rem) { .au-by { margin-top: 1.5rem; } }
+/* What it taught: rows, not a third 3-up grid in a row */
+@media (min-width: 48rem) {
+  .au-points { grid-template-columns: minmax(0, 1fr); }
+  .au-points li, .au-points li + li { display: grid; grid-template-columns: 2.5rem minmax(0, 2fr) minmax(0, 3fr); column-gap: 1.25rem; align-items: baseline; padding: 1.25rem 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .au-points h3 { margin: 0; }
+}
+/* Reviews: the long review leads at two thirds, the short two stack beside it */
+@media (min-width: 64rem) {
+  .au-quotes { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .au-quotes li:first-child { grid-row: span 2; }
+  .au-quotes li:first-child blockquote p { font-size: clamp(1.9rem, .9rem + 1.75vw, 2.6rem); line-height: 1.25; max-width: none; text-wrap: pretty; }
+}
+/* Laptop hero chips: one line */
+@media (min-width: 64rem) and (max-width: 89.99rem) { .au-micro { display: flex; flex-direction: row; flex-wrap: nowrap; max-width: none; gap: 1rem; font-size: .8rem; } .au-micro li { white-space: nowrap; } }
+/* Folded client systems keep the row style */
+.au-fold ul.au-res-sys { padding-left: 0; border-left: 0; margin: 0; gap: 0; max-width: none; font-size: inherit; color: inherit; border-top: 0; }
 /* ---------- Consent banner: a compact bottom sheet on phones, a small card on desktop; Accept and Reject at equal weight ---------- */
 .au-consent { position: fixed; z-index: 120; left: 0; right: 0; bottom: 0; padding: 1rem var(--gutter) max(1rem, env(safe-area-inset-bottom)); background: var(--ink-2); border-top: 1px solid var(--line-2); box-shadow: 0 -16px 40px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(12px); transition: opacity .4s var(--ease-reveal), transform .4s var(--ease-reveal); }
 .au-consent.is-on { opacity: 1; transform: none; }
@@ -840,3 +892,657 @@
 @media (min-width: 48rem) and (max-width: 63.99rem) { .au-consent { width: 20.5rem; } }
 @media (min-width: 64rem) and (max-width: 89.99rem) { .au-consent { width: 18rem; } }
 @media print { .au-consent, .au-plate, .au-sticky, .au-form-wrap, .head-cta { display: none !important; } }
+
+/* ---------- Round 17: hero fit on every screen, slim consent bar ----------
+   Checked by scripts/qa-hero-matrix.mjs over 21 sizes (phones to 3440 wide), every ad-group variant, with and without
+   the consent bar: copy keeps >= 24 px from the ticket and plate, H1, sub and CTA on the first screen above the bar,
+   ticket never clipped. Kept last so it wins over the earlier per-range hero overrides. */
+@media (min-width: 64rem) {
+  /* the hero is sized to the screen above the consent bar (4.5rem), so nothing important sits under it */
+  .au-hero { padding-block: clamp(1rem, 4.5vh, 3.5rem) clamp(2rem, 5vh, 4.5rem); }
+  /* tall screens: the hero block stays compact (no floating in a tall void); the Results band shows below it */
+  .au-hero-grid { gap: clamp(2.5rem, 4.5vw, 6rem); min-height: min(calc(100svh - var(--head) - 4.5rem - clamp(1rem, 4.5vh, 3.5rem)), 50rem); align-items: center; }
+  .au-hero h1 { font-size: clamp(2.6rem, min(1.2rem + 4.8vw, 1.1rem + 6.4vh), 6rem); max-width: 11.5ch; }
+  .au-eyebrow { margin-bottom: clamp(.75rem, 2.2vh, 1.5rem); }
+  .au-hero .lede { margin-top: clamp(1rem, 2.6vh, 1.75rem); }
+  .au-hero .ctas { margin-top: clamp(1.25rem, 3.2vh, 2.25rem); }
+  /* chips wrap inside the copy column, never into the plate */
+  .au-micro { display: flex; flex-direction: row; flex-wrap: wrap; max-width: 100%; gap: .4rem 1.1rem; margin-top: clamp(1rem, 2.5vh, 1.5rem); font-size: .82rem; }
+  .au-micro li { white-space: nowrap; }
+  .au-by { margin-top: clamp(.9rem, 2.2vh, 1.5rem); max-width: 100%; }
+  .au-by span { text-wrap: balance; }
+  /* the plate: the render is capped so render + hanging ticket fit the screen above the consent bar; the ticket stays
+     inside the plate column (no reach back toward the copy), so the column gap is the clear space */
+  .au-media { justify-self: end; width: min(100%, calc((100svh - var(--head) - 4.5rem - clamp(1rem, 4.5vh, 3.5rem) - 16.5rem) * 1.7778)); }
+  .au-ticket { margin: -6rem 0 0 0; }
+}
+/* narrower laptops: the plate caption wraps beside the ticket instead of running under it */
+@media (min-width: 64rem) and (max-width: 89.99rem) { .au-plate figcaption > span { white-space: normal; max-width: 11rem; } }
+
+/* Consent: a slim full-width bar from tablets up (one line, Accept and Reject at equal weight on the right);
+   a compact bottom sheet on phones. Its height is reserved at the page foot while it is open; the sticky CTA bar is
+   hidden meanwhile (.has-consent .au-sticky above). */
+.has-consent body { padding-bottom: var(--consent-h, 0px); }
+.au-consent-s { display: none; }
+.au-consent-t a { white-space: nowrap; }
+@media (min-width: 48rem) {
+  .au-consent, .au-consent[class] { left: 0; right: 0; bottom: 0; width: auto; padding: .75rem var(--gutter) max(.75rem, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line-2); background: var(--ink); box-shadow: 0 -12px 32px rgba(0, 0, 0, .4); }
+  .au-consent-in { max-width: calc(var(--max) - 2 * var(--gutter)); margin-inline: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; }
+  .au-consent-t { display: block; font-size: .86rem; line-height: 1.4; }
+  .au-consent-h { display: inline; margin: 0 .5rem 0 0; font-size: .86rem; font-weight: 600; }
+  .au-consent-p { display: none; }
+  .au-consent-s { display: inline; margin: 0; color: var(--paper-2); font-size: .86rem; line-height: 1.45; }
+  .au-consent-b { grid-template-columns: repeat(2, minmax(7.5rem, auto)); gap: .5rem; }
+  .au-consent-btn { min-height: 2.75rem; padding-inline: 1.25rem; }
+}
+@media (min-width: 48rem) and (max-width: 79.99rem) { .au-consent-in { gap: 1rem; } .au-consent-b { grid-template-columns: repeat(2, minmax(6.5rem, auto)); } .au-consent-btn { padding-inline: .9rem; } .au-consent-t, .au-consent-h, .au-consent-s { font-size: .82rem; line-height: 1.4; } }
+/* Narrow phones: the calculator never grows past its column (the variant CTA labels are long); its button text wraps */
+@media (max-width: 47.99rem) { .au-calc { grid-template-columns: minmax(0, 1fr); } .au-calc-out .btn { max-width: 100%; white-space: normal; text-align: left; } }
+
+/* ---------- Round 18: every hero element on the first screen, at every size, by scaling instead of hiding ----------
+   Eyebrow, H1, the full sub, the CTA pair, the three checks, the founder line and the ticket all sit inside the first
+   viewport from 768 px wide and from 720 px tall; on phones the first viewport ends after the CTA and the checks.
+   Checked by scripts/qa-hero-matrix.mjs. Kept last so it wins over every earlier per-range hero rule. */
+.au-hero .au-sub { display: block; }
+.au-hero .au-sub-short { display: none; }
+.au-micro { display: flex; }
+
+/* Laptops and desktops: type and rhythm scale with the screen height as well as the width, so a 720 px tall laptop gets the
+   same composition as a 1080 px monitor, only tighter. The hero box keeps 4.5rem free at the foot for the consent bar. */
+@media (min-width: 64rem) {
+  .au-hero { padding-block: clamp(.75rem, 3.2vh, 3.5rem) clamp(2rem, 5vh, 4.5rem); }
+  .au-hero h1 { font-size: clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 6rem); }
+  .au-eyebrow { margin-bottom: clamp(.6rem, 2vh, 1.5rem); }
+  .au-hero .lede { margin-top: clamp(.75rem, 2.4vh, 1.75rem); font-size: clamp(1rem, .55rem + 1.25vh, 1.15rem); line-height: 1.5; }
+  .au-hero .ctas { margin-top: clamp(1rem, 3vh, 2.25rem); }
+  .au-micro { margin-top: clamp(.75rem, 2.2vh, 1.5rem); }
+  .au-by { margin-top: clamp(.75rem, 2vh, 1.5rem); }
+}
+/* narrower laptops: a little more width for the copy, so the sub and the checks take fewer lines */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .au-hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(2.5rem, 4vw, 3.5rem); }
+  .au-hero .lede { max-width: none; }
+  .au-micro { gap: .35rem 1rem; font-size: .78rem; }
+}
+/* short screens: a compact ticket (tighter rows, same type sizes) */
+@media (min-width: 48rem) and (max-height: 56rem) {
+  .au-ticket { padding: .75rem .9rem .65rem; }
+  .au-tk-name { font-size: 1.15rem; margin-bottom: .45rem; }
+  .au-tk-steps li { padding: .34rem 0; }
+  .au-tk-foot { margin-top: .5rem; }
+}
+/* Tablets: the copy, then the plate and the ticket side by side, so the ticket is on the first screen too. The render bleeds
+   off the left edge and runs under the ticket, which overlaps its right edge (the desktop composition, mirrored). */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-hero { padding-block: clamp(1rem, 2vh, 1.75rem) 3rem; }
+  .au-hero-grid { gap: clamp(1.5rem, 2.6vh, 2.5rem); }
+  .au-hero h1 { font-size: clamp(3.25rem, min(9vw, 6.2vh), 4.5rem); max-width: none; }
+  .au-eyebrow { margin-bottom: 1rem; }
+  .au-hero .lede { margin-top: 1.25rem; max-width: 54ch; }
+  .au-hero .ctas { margin-top: 1.5rem; }
+  .au-micro { margin-top: 1.1rem; gap: .4rem 1.25rem; font-size: .86rem; }
+  .au-micro li { white-space: nowrap; }
+  .au-by { margin-top: 1rem; }
+  .au-plate { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; align-items: center; margin-inline: calc(-1 * var(--gutter)) 0; }
+  .au-media { grid-column: 1; grid-row: 1; aspect-ratio: 16 / 10; margin-right: -5rem; --fx: 10%; --fy: 10%; }
+  .au-ticket { grid-column: 2; grid-row: 1; width: auto; max-width: none; margin: 0; }
+  .au-plate figcaption { grid-column: 1 / -1; grid-row: 2; margin-top: .75rem; }
+}
+/* narrower laptops: a slimmer ticket column so the plate caption and the pause control keep clear of the ticket */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .au-hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .au-plate { grid-template-columns: 19.5rem minmax(0, 1fr); }
+  .au-plate figcaption { padding-left: 1rem; }
+  .au-plate figcaption > span { max-width: 9rem; }
+}
+/* Phones: the consent sheet carries the same one-line text as the bar (heading inline), so it stays low and the hero CTA,
+   the checks and most of the founder line stay in view while it is open */
+@media (max-width: 47.99rem) {
+  .au-consent { padding: .8rem var(--gutter) max(.8rem, env(safe-area-inset-bottom)); }
+  .au-consent-in { gap: .7rem; }
+  .au-consent-t { font-size: .86rem; line-height: 1.45; }
+  .au-consent-h { display: inline; margin: 0 .4rem 0 0; font-size: .86rem; font-weight: 600; }
+  .au-consent-p { display: none; }
+  .au-consent-s { display: inline; margin: 0; color: var(--paper-2); font-size: .86rem; line-height: 1.45; }
+}
+
+/* ---------- Round 19: independent review (6.8) fixes ----------
+   Type direction (unslop): actions read as sentences in the sans; the mono is kept for the eyebrow, timestamps, run ids and
+   drawing labels, where it is the drawing-set world. The H1 emphasis is the drafting blue, upright: colour carries the
+   accent, an italic would be a second, decorative voice in one headline. */
+.is-landing .btn { font: 600 .95rem/1 var(--sans); letter-spacing: 0; text-transform: none; }
+.is-landing .head-cta { font-size: .9rem; }
+.au-pause { font: 500 .82rem/1 var(--sans); letter-spacing: 0; text-transform: none; }
+.au-consent-btn { font-size: .92rem; }
+.au-hero .split .em { font-style: normal; }
+/* more leading on the H1, so a descender never meets the dot of an i on the next line */
+.au-hero h1 { line-height: 1.04; }
+
+/* Wide screens: the page measure grows with the screen (up to 105rem), the H1 with it; the ticket keeps its composition */
+:root.is-landing { --max: clamp(88rem, 72vw, 105rem); }
+@media (min-width: 120rem) { .au-hero h1 { font-size: clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 7.25rem); } .au-hero .lede { font-size: clamp(1rem, .55rem + 1.25vh, 1.3rem); } }
+@media (min-width: 150rem) { .au-plate { grid-template-columns: 23rem minmax(0, 1fr); } }
+
+/* Laptops and up: the plate caption and the pause control sit just under the illustration's lower right (12 px), not at
+   the ticket's foot; the checks on one row in 13 px type, or a deliberate list of three where the column is too narrow */
+@media (min-width: 64rem) {
+  .au-plate figcaption { grid-row: 2; align-self: start; padding: .75rem var(--gutter) 0 1rem; gap: .5rem; }
+  .au-hero-copy { container-type: inline-size; }
+  .au-micro { flex-wrap: nowrap; column-gap: .875rem; font-size: .8125rem; }
+  .au-micro li { white-space: nowrap; }
+}
+@container (max-width: 32.6rem) { .au-micro { flex-direction: column; row-gap: .3rem; } }
+/* 1024 to 1180 wide: a narrower ticket anchored left, clear of the glowing stack; only the pause control under the plate */
+@media (min-width: 64rem) and (max-width: 73.74rem) {
+  .au-plate { grid-template-columns: 18rem minmax(0, 1fr); }
+  .au-ticket { max-width: 18rem; margin-left: -.5rem; }
+  .au-plate figcaption > span { display: none; }
+  .au-tk-foot { flex-wrap: wrap; row-gap: .25rem; }
+}
+
+/* Phones: the whole hero, founder line included, clears the consent bar; the bar is at most 104 px (one sentence and the
+   privacy link, the buttons side by side); the header shows the short wordmark beside the button */
+@media (max-width: 47.99rem) {
+  .au-hero { padding-top: 1rem; }
+  .au-eyebrow { margin-bottom: .75rem; }
+  .au-hero h1 { font-size: clamp(2.4rem, 1.2rem + 5.4vw, 3.2rem); }
+  .au-hero .lede { margin-top: 1rem; font-size: 1rem; line-height: 1.5; }
+  .au-hero .ctas { margin-top: 1.1rem; gap: .5rem 1.25rem; }
+  .au-hero .ctas .btn { min-height: 3rem; }
+  .au-cond-link { font-size: .92rem; }
+  .au-micro { margin-top: 1rem; gap: .3rem 1rem; font-size: .8125rem; }
+  .au-by { margin-top: .9rem; }
+  .au-consent { padding: .625rem 1rem max(.625rem, env(safe-area-inset-bottom)); }
+  .au-consent-in { gap: .375rem; }
+  .au-consent-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .au-consent-t, .au-consent-t .au-consent-s { font-size: .8rem; line-height: 1.3; }
+  .au-consent-b { gap: .5rem; }
+  .au-consent-btn { min-height: 2.75rem; }
+}
+.mark-name-s { display: none; }
+@media (max-width: 30rem) {
+  .is-landing .mark-name.mark-name-s { display: block; height: .8rem; }
+  .is-landing .mark { gap: .55rem; }
+}
+
+/* After the form: a two-column card on wide screens, the message left and the booking action right; the email fallback is
+   plain, quiet text */
+.au-done-alt { font-size: .88rem; }
+@media (min-width: 64rem) {
+  .au-done { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k k" "h h" "p act" "p alt"; column-gap: 2.5rem; row-gap: .75rem; align-items: start; }
+  .au-done-k { grid-area: k; } .au-done-h { grid-area: h; } .au-done-p { grid-area: p; }
+  .au-done-act { grid-area: act; margin: 0; } .au-done-alt { grid-area: alt; max-width: 15rem; }
+}
+/* Tablets: the upright H1 emphasis is wider than the italic was; a touch smaller keeps the H1 on two lines at 768 */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-hero h1 { font-size: clamp(3.25rem, min(7.8vw, 5.9vh), 4.5rem); } }
+/* Phones: the checks as a deliberate 1 + 2, the long one on its own row, the two short ones side by side (no ragged wrap) */
+@media (max-width: 47.99rem) {
+  .au-micro { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .3rem 1rem; }
+  .au-micro li { white-space: nowrap; }
+  .au-micro li:first-child { grid-column: 1 / -1; }
+}
+/* The figure caption stays one line wherever it is shown (it wrapped to two at 1280) */
+@media (min-width: 73.75rem) { .au-plate figcaption > span { white-space: nowrap; max-width: none; } }
+
+/* ===== Round 20 ===== */
+/* One accent: orange is the only colour accent in the hero; the second clause steps back to the secondary text tone
+   (contrast of tone, not of hue). Blue stays for the drafting marks: ticket labels, section indices. */
+.au-hero .split .em { color: var(--paper-2); }
+/* Uppercase tracked mono is kept for machine data (ticket, timestamps, run ids, section indices); the eyebrow, the nav
+   link and the figure caption are words, so they set in sentence-case sans */
+.is-landing .head-link { font: 500 .9rem/1 var(--sans); letter-spacing: 0; text-transform: none; }
+.is-landing .au-eyebrow.mono { font: 500 .9rem/1.35 var(--sans); letter-spacing: 0; text-transform: none; }
+.au-plate figcaption, .au-plate figcaption > span { font: 400 .8125rem/1.4 var(--sans); letter-spacing: 0; text-transform: none; }
+
+/* H1: 3 to 4 balanced lines at every desktop size. The size is capped by the copy column (15cqi), so the longest
+   pair ("automated free.", 6.4em) always fits and no short word is left alone on a line */
+@media (min-width: 64rem) {
+  .au-hero h1 { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 6rem), 15cqi); }
+}
+@media (min-width: 120rem) {
+  .au-hero h1 { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 7.25rem), 15cqi); }
+}
+
+/* The plate melts into the page: a radial mask instead of straight edge fades, so no rectangle shows on big screens */
+@media (min-width: 64rem) {
+  .au-media {
+    -webkit-mask-image: radial-gradient(ellipse closest-side at 52% 48%, #000 56%, rgb(0 0 0 / .55) 80%, transparent 100%);
+    mask-image: radial-gradient(ellipse closest-side at 52% 48%, #000 56%, rgb(0 0 0 / .55) 80%, transparent 100%);
+    -webkit-mask-composite: source-over; mask-composite: add;
+  }
+}
+
+/* Ticket footer: the two labels never touch */
+.au-tk-foot { justify-content: space-between; column-gap: 1rem; }
+
+/* 1280 px and up: one caption row 12 px under the image, the caption left, Pause right, its right edge on the nav CTA's */
+@media (min-width: 80rem) {
+  .au-plate figcaption { flex-direction: row; justify-content: space-between; align-items: center; gap: .75rem; padding: 12px var(--gutter) 0 1rem; text-align: left; }
+  .au-plate figcaption .au-pause { min-height: 1.75rem; padding: 0; }
+}
+
+/* 1024 to 1180 px: a 19rem ticket that only tucks 3rem under the image (clear of the paper art), every row and the
+   footer on one line */
+@media (min-width: 64rem) and (max-width: 73.74rem) {
+  .au-plate { grid-template-columns: 19rem minmax(0, 1fr); }
+  .au-ticket { max-width: 19rem; margin-top: -3rem; }
+  .au-tk-name { font-size: 1.05rem; }
+  .au-tk-steps li { gap: .6rem; font-size: .8rem; }
+  .au-tk-l { white-space: nowrap; }
+  .au-tk-foot { flex-wrap: nowrap; font-size: .6rem; }
+}
+/* 1024 to 1280 px: the caption and Pause as one right-aligned block 12 px under the image's bottom-right */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .au-plate figcaption { flex-direction: column; align-items: flex-end; gap: 0; padding: 12px var(--gutter) 0 .75rem; }
+  .au-plate figcaption > span { display: block; white-space: nowrap; max-width: none; }
+  .au-plate figcaption .au-pause { min-height: 1.75rem; padding: 0; }
+}
+
+/* Tablets: the image only tucks 1rem under the ticket, so the glowing stack (the focal point) stays in view */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-media { margin-right: -1rem; }
+}
+
+/* Confirmation card: no halo on the status dot; the fallback line wraps evenly */
+.au-done-k .lamp { animation: none; box-shadow: none; }
+.au-done-alt { text-wrap: balance; }
+/* Short laptops (800 px tall or less): a tighter top, so the founder line keeps 16 px or more above the consent bar */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .au-hero { padding-top: .5rem; }
+  .au-eyebrow { margin-bottom: .6rem; }
+}
+/* (round 20 nowrap moved into the round 21 done-card block) */
+
+/* ===== Round 21 ===== */
+/* One accent. Orange stays only on the CTA, the "Approved by a person" step and the confirmation dot; the periwinkle
+   drafting blue becomes a neutral tertiary tone (#7D8BA0: 5.7:1 on the page ink, 5.4:1 on the ticket, AA for 12 px text).
+   Focus rings switch to paper so they stay the brightest mark on the page. */
+:root.is-landing { --paper-3: #7D8BA0; --draft: #7D8BA0; --draft-a: rgb(255 255 255 / .04); }
+.is-landing :focus-visible { outline-color: var(--paper); }
+.is-landing .au-eyebrow .lamp { background: var(--paper-3); }
+.au-tk-steps li.is-active .au-tk-dot { border-color: var(--paper); box-shadow: none; }
+.au-tk-steps li.is-gate.is-active .au-tk-dot { border-color: var(--signal); }
+.au-log li.is-done:not(.is-approve) .au-log-k { color: var(--paper-3); }
+
+/* Labels: sentence case, no tracking, 12 px mono in the tertiary tone, page-wide on /automation. Timestamps and run
+   numbers stay mono; the approval step keeps its orange key (a more specific rule). */
+.is-landing .mono { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--paper-3); }
+.is-landing .label { font-size: 12px; }
+
+/* The ticket: no lone corner mark; pending rows keep their time cell with a muted placeholder */
+.au-ticket::before { content: none; display: none; }
+.au-tk-t { min-width: 8ch; text-align: right; position: relative; }
+.au-tk-steps li:not(.is-done) .au-tk-t { opacity: 1; color: transparent; }
+.au-tk-steps li:not(.is-done) .au-tk-t::after { content: '--:--:--'; position: absolute; inset: 0; color: var(--paper-3); }
+
+/* H1: "no commitment." is one unit (no-break space); the measure is 13ch, capped by the copy column so the unit fits;
+   the sub shares the H1's measure so both right edges line up */
+@media (min-width: 64rem) {
+  .au-hero h1 { max-width: 13ch; font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 6rem), 14.5cqi); }
+  .au-hero .lede { max-width: 100%; }
+}
+@media (min-width: 120rem) {
+  .au-hero h1 { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 7.25rem), 14.5cqi); }
+}
+
+/* The figure: the caption is for screen readers only; Pause is a 32 px icon button in a corner of the image */
+.au-plate figcaption > span { display: block; }
+.au-plate figcaption .au-pause { display: grid; place-items: center; width: 2rem; height: 2rem; min-height: 0; padding: 0; border: 1px solid var(--line-2); border-radius: 0; background: rgb(7 11 18 / .62); color: var(--paper); text-decoration: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: pointer; }
+.au-plate figcaption .au-pause[hidden] { display: none; }
+.au-plate figcaption .au-pause:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.au-plate figcaption .au-pause:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.au-pz { width: .875rem; height: .875rem; }
+.au-pause[aria-pressed="true"] .au-pz-pause, .au-pause:not([aria-pressed="true"]) .au-pz-play { display: none; }
+/* phones: top-right of the full-bleed image (the ticket overlaps its foot) */
+.au-plate figcaption { position: absolute; grid-row: auto; grid-column: auto; top: .75rem; right: var(--gutter); z-index: 3; display: block; margin: 0; padding: 0; }
+/* tablets: bottom-left of the image (the ticket covers its right edge); the image is 16:10 of the plate minus the 19rem
+   it shares with the ticket, centred in the row */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-plate { container-type: inline-size; }
+  .au-plate figcaption { top: calc(50% + (100cqw - 19rem) / 3.2 - 3.5rem); right: auto; left: var(--gutter); }
+}
+/* laptops and up: bottom-right of the image, the right edge on the nav CTA's, 12 px above the image's foot */
+@media (min-width: 64rem) {
+  .au-media { grid-row: 1; }
+  .au-plate figcaption { position: relative; top: auto; right: auto; left: auto; grid-row: 1; grid-column: 1 / -1; align-self: end; justify-self: end; margin: 0 var(--gutter) .75rem 0; padding: 0; }
+}
+
+/* Phones: the three checks in one column, 8 px apart */
+@media (max-width: 47.99rem) {
+  .au-micro { display: flex; flex-direction: column; gap: 8px; }
+  .au-micro li:first-child { grid-column: auto; }
+}
+
+/* Confirmation card: the fallback line is plainly secondary text; two columns only where the body keeps 40ch */
+.au-done-alt { color: var(--paper-3); font-size: .8125rem; }
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .au-done { grid-template-columns: minmax(0, 1fr); grid-template-areas: "k" "h" "p" "act" "alt"; }
+}
+@media (min-width: 80rem) {
+  .au-done { grid-template-columns: minmax(0, 40ch) auto; justify-content: space-between; }
+  .au-form-wrap .au-done-alt { max-width: 15rem; white-space: normal; text-wrap: balance; }
+}
+
+/* Very wide screens: a 110rem (1760 px) measure, the checks at 14 to 16 px */
+@media (min-width: 150rem) {
+  :root.is-landing { --max: 110rem; }
+  .au-micro { font-size: clamp(14px, .75vw, 16px); }
+}
+
+/* Tablets: the first section starts 64 px under the hero, so the Results heading enters the first screen */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-results { padding-top: 4rem; }
+}
+/* Short phones (800 px tall or less): the one-column checks cost a line, so the rhythm tightens by about 18 px */
+@media (max-width: 47.99rem) and (max-height: 50rem) {
+  .au-hero { padding-top: .75rem; }
+  .au-hero .lede { margin-top: .8rem; }
+  .au-hero .ctas { margin-top: .9rem; }
+  .au-micro { margin-top: .75rem; }
+  .au-by { margin-top: .75rem; }
+}
+/* the cost breakdown's column heads and total label follow the same label rule: sentence case, no tracking */
+.is-landing .au-bom thead th, .is-landing .au-bom tfoot th { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--paper-3); }
+/* touch screens (phones and tablets): Pause keeps a 44 px target, the icon unchanged */
+@media (max-width: 63.99rem) { .au-plate figcaption .au-pause { width: 2.75rem; height: 2.75rem; } }
+
+/* ===== Round 22 ===== */
+/* H1 in one colour: the type carries the hierarchy; the promise ("Keep it, no commitment.") is not stepped back */
+.au-hero .split .em { color: inherit; }
+
+/* The render: no colour wash. The navy ground of the loop is pulled down to the page ink (less saturation, more contrast,
+   a touch darker: the ground lands near #070B12 while the paper stays white and the flare stays orange), and the frame
+   is feathered into the page with an eased closest-side mask on the picture and the video, so no oval or rectangle edge
+   shows at any size. The box itself stays unmasked so the Pause control inside it is drawn in full. */
+.au-media { background: transparent; -webkit-mask-image: none; mask-image: none; }
+.au-pic, .au-video {
+  -webkit-mask-image: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .86) 58%, rgb(0 0 0 / .58) 70%, rgb(0 0 0 / .3) 81%, rgb(0 0 0 / .1) 91%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .86) 58%, rgb(0 0 0 / .58) 70%, rgb(0 0 0 / .3) 81%, rgb(0 0 0 / .1) 91%, transparent 100%);
+}
+.au-img, .au-video { filter: saturate(.7) contrast(1.3) brightness(.92); }
+
+/* (round 22 Pause-in-the-image rules replaced by the round 23 ticket-anchored Pause below) */
+.au-plate figcaption { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; }
+
+/* Laptops and up: the ticket's left edge sits on the image column's start line (no stray offset) */
+@media (min-width: 64rem) { .au-ticket { margin-left: 0; } }
+
+/* Big screens: the checks and the founder line grow with the H1 (the checks by the copy column, so one row still fits) */
+@media (min-width: 100rem) {
+  .au-micro { font-size: clamp(13px, 2.4cqi, 17px); }
+  .au-by { font-size: clamp(13px, .35vw + 9px, 17px); }
+}
+
+/* Ultrawide (2400 px and up): a 125rem (2000 px) measure with fluid gutters, a taller hero and a larger H1 and ticket */
+@media (min-width: 150rem) {
+  :root.is-landing { --max: 125rem; --gutter: clamp(3rem, 2.5vw, 6rem); }
+  .au-hero-grid { min-height: min(calc(100svh - var(--head) - 4.5rem - 3.5rem), 77.5rem); }
+  .au-hero h1 { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 8.5rem), 14.5cqi); }
+  .au-hero .lede { font-size: clamp(1.15rem, .55rem + 1.25vh, 1.4rem); }
+  .au-plate { grid-template-columns: 26rem minmax(0, 1fr); }
+}
+
+/* The nav CTA says "Free audit" at every width, so it never repeats the hero CTA word for word */
+.is-landing .head-cta .hc-l { display: none; }
+.is-landing .head-cta .hc-s { display: inline; }
+
+/* Confirmation card paragraphs: no single short word or pair left alone */
+.au-done-p, .au-done-alt { text-wrap: pretty; }
+/* Narrow phones (375 px and under): a touch smaller H1 and a tighter sub leading, so the founder line keeps a clear margin
+   above the consent bar with every word of the copy kept */
+@media (max-width: 23.49rem) {
+  .au-hero h1 { font-size: 2.25rem; }
+  .au-hero .lede { font-size: .97rem; line-height: 1.45; }
+}
+
+/* ===== Round 23 ===== */
+/* H1: a new sentence starts a new line (build: .s2), so no line holds the end of "...automated free." and the start of
+   "Keep it, ..."; each sentence balances its own lines. From 1440 the copy column is the wider one. */
+.au-hero h1 .s2 { display: block; }
+.au-hero h1 { text-wrap: balance; }
+@media (min-width: 64rem) { .au-hero h1 { max-width: none; } }
+@media (min-width: 90rem) { .au-hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+
+/* The render: no haze. The loop's navy ground is lifted or pulled to exactly the page ink by a per-channel transfer
+   curve (#au-ink, an inline SVG filter: everything at or under 26% of full scale lands on #070B12, the rest rises to
+   white on an eased ramp), so the feathered edge fades ink into ink and no blue cloud or dark hole shows at any size */
+.au-img, .au-video { filter: url(#au-ink); }
+:root[data-media="orders"] .au-img, :root[data-media="orders"] .au-video { filter: url(#au-ink-d); }
+/* once the loop is showing, the poster under it is hidden (one feathered layer instead of two, so the fade stays clean) */
+.au-pic { transition: opacity 0s .6s; }
+.au-media.is-playing .au-pic { opacity: 0; }
+
+/* Pause belongs to the ticket (it pauses the loop and the ticket together). Touch screens: a 44 px tab at the right end
+   of the ticket's footer row (the row grows to 44 px; the labels keep clear of the tab), so it is never on the edge of the
+   first screen where a phone's consent bar starts. The same tab at every width (round 25). */
+.au-ticket .au-pause { position: absolute; z-index: 3; right: 0; bottom: 0; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border: 0; border-left: 1px solid var(--line-2); border-top: 1px solid var(--line-2); border-radius: 0; background: transparent; color: var(--paper); font: inherit; cursor: pointer; }
+.au-ticket, .au-ticket[class] { padding-bottom: 0; }
+.au-tk-foot, .au-tk-foot[class] { min-height: 2.75rem; margin-top: 0; align-items: center; padding-right: 3.25rem; }
+.au-ticket .au-pause[hidden] { display: none; }
+.au-ticket .au-pause:hover { background: var(--paper); color: var(--ink); }
+.au-ticket .au-pause:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+/* round 25: the tab in the footer row at every width (from 1024 it no longer floats 12 px outside the card) */
+
+/* Laptops and up: the render and the ticket as one composition. The render keeps its height cap (render plus ticket fit
+   above the consent bar); the ticket hangs under it with its right edge 20% in from the render's right, so
+   its top-right corner tucks under the lower-left of the glowing stack (18% of the render's height) and the fan arcs
+   over it: no empty quadrant beside or under the ticket. Where the height cap makes the render narrower than its column,
+   the pair is centred in the column. --mw is the render's drawn width. */
+@media (min-width: 64rem) {
+  .au-plate { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+  .au-plate > * { --mw: min(100cqw, calc((100svh - var(--head) - 4.5rem - clamp(1rem, 4.5vh, 3.5rem) - 16.5rem) * 1.7778)); }
+  .au-media { grid-column: 1; grid-row: 1; justify-self: center; width: var(--mw); }
+  .au-ticket { --tkw: 21rem; --tkr: .2; grid-column: 1; grid-row: 2; justify-self: end; width: var(--tkw); max-width: none; margin: calc(var(--mw) * -.1) calc((100cqw - var(--mw)) / 2 + var(--mw) * var(--tkr)) 0 0; }
+}
+@media (min-width: 64rem) and (max-width: 73.74rem) { .au-ticket { --tkw: 19rem; --tkr: .14; } }
+@media (min-width: 73.75rem) and (max-width: 79.99rem) { .au-ticket { --tkw: 19.5rem; } }
+
+/* Ultrawide (2400 px and up): a taller hero box with the content centred in it (no 300 px bands above and below), and a
+   ticket that scales with the H1: 336 to 520 px wide, 13 to 16 px type */
+@media (min-width: 150rem) {
+  .au-hero-grid { min-height: min(calc(100svh - var(--head) - 4.5rem - 3.5rem), 60rem); align-items: center; }
+  .au-ticket { --tkf: clamp(13px, .72vw, 16px); --tkw: clamp(336px, 22vw, 520px); font-size: var(--tkf); padding: 1.15em 1.3em 1em; }
+  .au-tk-name { font-size: calc(var(--tkf) * 1.6); margin-bottom: .7em; }
+  .au-tk-steps li { font-size: var(--tkf); padding: .62em 0; gap: .9em; }
+  .is-landing .au-ticket .mono { font-size: calc(var(--tkf) * .82); }
+  .au-tk-foot { margin-top: .8em; }
+  .au-ticket .au-pause { width: 3rem; height: 3rem; }
+  .au-tk-foot, .au-tk-foot[class] { min-height: 3rem; padding-right: 3.5rem; }
+}
+
+/* Phones: the render opens on the glowing stack, not on cut pieces of the paper fan. The picture and the loop are zoomed
+   toward the stack (per render), and the feathered mask is fitted to the part that shows. */
+@media (max-width: 47.99rem) {
+  .au-media { --zs: 2; --zx: 90%; --zy: 96%; }
+  :root[data-media="accountants"] .au-media { --zs: 1.45; --zx: 56%; --zy: 94%; }
+  :root[data-media="orders"] .au-media { --zs: 1.35; --zx: 80%; --zy: 70%; }
+  .au-pic, .au-video { transform: scale(var(--zs)); transform-origin: var(--zx) var(--zy); -webkit-mask-size: calc(100% / var(--zs)) calc(100% / var(--zs)); mask-size: calc(100% / var(--zs)) calc(100% / var(--zs)); -webkit-mask-position: var(--zx) var(--zy); mask-position: var(--zx) var(--zy); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+}
+
+/* The three checks: plain words, no icons. Tablets and up: one muted line split by hairlines (a stacked list where the
+   copy column is too narrow for one line); phones: a stacked list. */
+.au-micro .tick { display: none; }
+.au-micro { color: var(--paper-3); }
+@media (min-width: 48rem) {
+  .au-micro { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 0; }
+  .au-micro li { display: block; white-space: nowrap; }
+  .au-micro li + li { margin-left: .875rem; padding-left: .875rem; border-left: 1px solid var(--line-2); }
+}
+@container (max-width: 32.6rem) {
+  .au-micro { flex-direction: column; row-gap: .3rem; }
+  .au-micro li + li { margin-left: 0; padding-left: 0; border-left: 0; }
+}
+/* round 25, phones: one wrapping row split by 1 px hairlines like the desktop line, 14 px in the secondary colour; every
+   check starts with its hairline and the row is shifted left by one hairline and gap, then clipped there, so a check that
+   starts a line never shows a hairline in front of it */
+@media (max-width: 47.99rem) {
+  .au-micro { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px 0; margin-left: -13px; clip-path: inset(0 0 0 13px); font-size: .875rem; color: var(--paper-2); }
+  .au-micro li, .au-micro li + li, .au-micro li:first-child { display: block; white-space: nowrap; margin: 0; padding: 0 12px; border-left: 1px solid var(--line-2); grid-column: auto; }
+}
+
+/* The sub: a 36em measure that never leaves one or two words alone on the last line */
+@media (min-width: 64rem) { .au-hero .lede { max-width: 36em; text-wrap: pretty; } }
+
+/* Confirmation card: a 44ch body that wraps evenly (no "Pick a" at a line end), the booking action right */
+.au-done-p { max-width: 44ch; text-wrap: pretty; }
+@media (min-width: 80rem) { .au-done { grid-template-columns: minmax(0, 44ch) auto; justify-content: space-between; column-gap: 3rem; } }
+/* 1024 to 1280 the card is one column and the body runs the full 44ch, where "pretty" still leaves the pair "is fresh."
+   alone on line two: there the second sentence starts its own line ("The request is saved." / "Pick a 30-minute slot
+   now, while it is fresh.") */
+@media (min-width: 64rem) and (max-width: 79.99rem) { .au-done-s2 { display: block; } }
+
+/* ===== Round 25 ===== */
+/* Tablets (768 to 1023): the render spans the plate and the run card sits over its right side, so the paper fan and the
+   stack lead into the card instead of floating in a corner of their own */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-plate { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .au-media { grid-column: 1 / -1; grid-row: 1; margin-right: 0; aspect-ratio: 16 / 9; --fx: 6%; --fy: 10%; }
+  .au-ticket { grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
+}
+/* H1 (round 25): "Keep it, no commitment." stays on one line wherever it fits (.keep, a second sentence of 24 characters
+   or fewer); the H1 size is capped by the copy column so that line always fits (the line measures 9.5 to 10.1 em in place), and the only break between the two
+   sentences is after "free." */
+.au-hero h1 .s2.keep { white-space: nowrap; }
+@media (max-width: 47.99rem) {
+  .au-hero h1:has(.keep) { max-width: none; font-size: min(clamp(2.4rem, 1.2rem + 5.4vw, 3.2rem), calc((100vw - 2 * var(--gutter)) / 9.75)); }
+  .au-hero-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) { .au-hero h1:has(.keep) { max-width: none; } }
+@media (min-width: 64rem) {
+  .au-hero h1:has(.keep) { max-width: none; font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 6rem), 9.7cqi); }
+}
+@media (min-width: 120rem) {
+  .au-hero h1:has(.keep) { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 7.25rem), 9.7cqi); }
+}
+/* 2200 px and up (round 25): the type keeps scaling. Body text 20 px (the root size), the H1 up to 9rem of 16 px (144 px) */
+@media (min-width: 137.5rem) {
+  :root.is-landing { font-size: 125%; }
+  .au-hero h1 { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 7.2rem), 14.5cqi); }
+  .au-hero h1:has(.keep) { font-size: min(clamp(2.6rem, min(1.2rem + 4.8vw, 8.2vh - .6rem), 7.2rem), 9.7cqi); }
+}
+/* Confirmation card (round 25): the fallback line in the secondary text colour; from 900 px the message left and the
+   booking action right (at 1024 the right half was empty) */
+.au-done-alt, .au-form-wrap .au-done-alt { color: var(--paper-2); }
+@media (min-width: 56.25rem) {
+  .au-done, .au-form-wrap .au-done { grid-template-columns: minmax(0, 44ch) auto; grid-template-areas: "k k" "h h" "p act" "p alt"; justify-content: space-between; column-gap: 3rem; row-gap: .75rem; align-items: start; }
+  .au-done-k { grid-area: k; } .au-done-h { grid-area: h; } .au-done-p { grid-area: p; }
+  .au-done-act { grid-area: act; margin: 0; } .au-done-alt { grid-area: alt; max-width: 15rem; }
+  .au-done-s2 { display: inline; }
+}
+
+/* ---------- round 26 ---------- */
+/* The three checks: one wrapping row with hairline dividers at every width (round 26: at 1024 they stacked into three
+   lines). A line never starts with a hairline: the list is pulled 13 px left and that strip is clipped. */
+.au-hero ul.au-micro { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px 0; margin-left: -13px; clip-path: inset(0 0 0 13px); max-width: none; }
+.au-hero ul.au-micro li, .au-hero ul.au-micro li + li, .au-hero ul.au-micro li:first-child { display: block; white-space: nowrap; margin: 0; padding: 0 12px; border-left: 1px solid var(--line-2); grid-column: auto; }
+
+/* Phones: the run card is the proof, so it comes first; the render follows it, capped at 200 px tall */
+@media (max-width: 47.99rem) {
+  .au-plate { display: flex; flex-direction: column; }
+  .au-plate > .au-ticket { order: -1; width: auto; max-width: none; margin: 0 var(--gutter) 1rem; }
+  .au-plate > .au-media { aspect-ratio: auto; height: min(200px, 52vw); }
+}
+
+/* Tablets: the paper fan shifts 12% left and the card sits 40 px lower against it (the fan 28 px up, the card 12 px down,
+   so the card still ends above the consent bar at 768x1024), and the card no longer covers the fan */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-pic, .au-video { translate: -12% -28px; }
+  .au-plate > .au-ticket { top: .75rem; }
+}
+
+/* Laptops and up: the hero sits centred in its box (equal space above and below), and the run card's right edge lands on
+   the container edge, the same line as the nav button */
+@media (min-width: 64rem) {
+  .au-hero { padding-bottom: 0; padding-top: 0; }
+  .au-hero-grid { align-content: center; }
+  .au-plate > .au-ticket { margin-right: var(--gutter); }
+}
+
+/* Ultrawide: the checks and the founder line grow with the screen, 15 to 20 px */
+@media (min-width: 150rem) {
+  .au-hero ul.au-micro, .au-hero .au-by { font-size: clamp(15px, .4vw + 8px, 20px); }
+}
+
+/* Confirmation (round 26): no corner ticks; once the form is sent the section is one centred column (about 640 px) and
+   step 01 "Send the form" is marked done */
+.au-form-wrap::before, .au-form-wrap::after { content: none; }
+.au-next-ok { display: none; }
+.au-book:has(.au-done:not([hidden])) .au-book-grid { grid-template-columns: minmax(0, 40rem); justify-content: center; }
+.au-book:has(.au-done:not([hidden])) .au-done, .au-book:has(.au-done:not([hidden])) .au-form-wrap .au-done { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "k" "h" "p" "act" "alt"; row-gap: .75rem; }
+.au-book:has(.au-done:not([hidden])) .au-done-act { margin-top: .5rem; }
+.au-book:has(.au-done:not([hidden])) .au-done-alt { max-width: none; }
+.au-book:has(.au-done:not([hidden])) .au-next-ok { display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; color: var(--signal); font-size: .875rem; }
+.au-next-ok .tick { width: .95rem; height: .95rem; }
+.au-book:has(.au-done:not([hidden])) .au-next li:first-child > span:nth-child(2) { color: var(--paper-2); }
+/* the confirmation leads the column, the steps (01 done) follow it; the "Book the free audit" heading steps aside */
+.au-book:has(.au-done:not([hidden])) .au-form-wrap { order: -1; }
+.au-book:has(.au-done:not([hidden])) .au-book-head .cta-h, .au-book:has(.au-done:not([hidden])) .au-book-head .cta-p, .au-book:has(.au-done:not([hidden])) .au-book-head > .label { display: none; }
+.au-book:has(.au-done:not([hidden])) .au-next { margin-top: 0; }
+
+/* ---------- round 27 ---------- */
+/* The three checks: one row, or a clean column, never a lone last check. Laptops 1024 to 1279: the copy column is too narrow
+   for one row, so the checks stand in a column (no hairlines) */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .au-hero ul.au-micro { flex-direction: column; gap: 4px; margin-left: 0; clip-path: none; }
+  .au-hero ul.au-micro li, .au-hero ul.au-micro li + li, .au-hero ul.au-micro li:first-child { border-left: 0; padding: 0; }
+}
+/* the run card's footer keeps clear of the Pause button in its corner */
+@media (min-width: 48rem) {
+  .au-tk-foot, .au-tk-foot[class] { padding-right: 3rem; }
+}
+/* the state line and "Cost in writing" wrap onto two lines when the card is narrow, never under Pause */
+.au-tk-foot, .au-tk-foot[class] { flex-wrap: wrap; row-gap: .2rem; }
+/* Tablets (768 to 1023): the render and the run card side by side, the whole fan and the seam in view (no crop at the left
+   edge, the card off the stack), and no empty band under the card */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .au-plate { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 1.25rem; align-items: center; margin-inline: 0; }
+  .au-plate > .au-media { grid-column: 1; grid-row: 1; aspect-ratio: 16 / 9; width: auto; height: auto; margin: 0; }
+  .au-pic, .au-video { translate: none; }
+  .au-plate > .au-ticket { grid-column: 2; grid-row: 1; top: 0; margin: 0; align-self: center; }
+  .au-hero { padding-bottom: 1.5rem; }
+}
+/* Wide screens (1920 and up): one cap rule, the measure is 73.3% of the screen up to 2500 px, and the render column scales
+   with the screen, 420 to 720 px */
+@media (min-width: 120rem) {
+  :root.is-landing { --max: min(73.34vw, 2500px); }
+  .au-hero-grid { grid-template-columns: minmax(0, 1fr) calc(clamp(420px, 30vw, 720px) - var(--gutter)); }
+}
+/* (the plate runs to the measure's edge, one gutter past its column, so the render itself is the clamp wide) */
+/* Phones: the first check takes its own line and the other two share the next (1 + 2), never 2 + 1 */
+@media (max-width: 47.99rem) {
+  .au-hero ul.au-micro li:first-child { flex-basis: 100%; }
+}
+/* Confirmation (round 27): a header row with the wordmark linking home; orange only on "Pick a time now" (the dot and
+   "Done" in the second text colour); a line on when the reply comes */
+.au-done-top { display: none; }
+.au-book:has(.au-done:not([hidden])) .au-done-top { display: block; grid-area: top; margin: 0 0 .5rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.au-done-home { display: inline-flex; align-items: center; gap: .6rem; color: var(--paper); text-decoration: none; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.au-done-home .mark-glyph { width: 1.75rem; height: 1.75rem; }
+.au-done-home:hover span, .au-done-home:focus-visible span { text-decoration: underline; text-underline-offset: .3em; }
+.au-done-k, .au-book .au-done-k { color: var(--paper-2); }
+.au-done-k .lamp { background: var(--paper-2); }
+.au-book:has(.au-done:not([hidden])) .au-next-ok { color: var(--paper-2); }
+.au-done-reply { grid-area: rep; margin: 0; color: var(--paper-2); font-size: .9rem; }
+.au-done-home .mark-glyph { stroke: var(--paper-2); }
+.au-done-home .mark-glyph .m-tip { fill: var(--paper-2); }
+.au-done-reply { font-size: .8125rem; }
+/* Phones (round 27): the still render after the run card, zoomed so the stack draws about 220 px wide */
+@media (max-width: 47.99rem) { .au-media { --zs: 2.4; } }
+
+/* ---------- round 28 ---------- */
+/* Phones: no dead band between the stack and "01 Results": a shorter render box and a tighter hero foot */
+@media (max-width: 47.99rem) {
+  .au-plate > .au-media { height: min(168px, 44vw); }
+  .au-hero { padding-bottom: .75rem; }
+}
+/* Confirmation (round 28): one reply line; step 02 is the current step (a paper-coloured rule and label, no orange) */
+.au-next-now { display: none; }
+.au-book:has(.au-done:not([hidden])) .au-next li[data-next-step] { box-shadow: inset 2px 0 0 var(--paper); padding-left: .75rem; }
+.au-book:has(.au-done:not([hidden])) .au-next li[data-next-step] > span:nth-child(2) { color: var(--paper); }
+.au-book:has(.au-done:not([hidden])) .au-next-now { display: inline-flex; margin-left: auto; white-space: nowrap; color: var(--paper); font: 500 .75rem/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+/* Short laptop screens (760 px tall or less): the render about 15% smaller and 32 px of air above and below the hero
+   content, so the run card never sits on the section rule */
+@media (min-width: 64rem) and (max-height: 47.5rem) {
+  .au-hero { padding-block: 2rem; }
+  .au-plate > .au-media { width: calc(var(--mw) * .85); }
+}

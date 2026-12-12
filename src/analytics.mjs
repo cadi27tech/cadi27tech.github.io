@@ -13,5 +13,8 @@ export const analytics = {
 // paid traffic starts.
 export const privacy = {
   updated: '4 December 2026',
-  controller: '[CONFIRM entity with Adrian]',
+  // Legal entity (owner decision 19 Nov 2026). Name only on the page: no address or registration numbers until confirmed.
+  // [CONFIRM address and registration number with Adrian before adding them to the notice]
+  controller: 'NEXFLOW DIGITAL SRL',
+  leadMonths: 24,
 };

@@ -1,4 +1,9 @@
 node_modules/
 dist/
 qa/
+.demo-dist/
+.demo-state/
+analytics-worker/
+_*.mjs
+gem-*.mjs
 *.small.png

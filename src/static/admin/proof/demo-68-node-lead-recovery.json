@@ -1,0 +1,2488 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "keys",
+        "keyPattern": "*"
+      },
+      "id": "286c2aa2-e096-445a-9948-4a0aef6976ed",
+      "name": "Scan All Conversations",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -4704,
+        2176
+      ],
+      "credentials": {
+        "redis": {
+          "id": "DEMO_CRED",
+          "name": "DEMO redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. GET ALL ITEMS & START LOOP\nconst items = $input.all();\nconst returnData = [];\n\nfor (const item of items) {\n  const stateData = item.json; \n\n  // --- TIMEZONE FIX: FORCE STRICT UTC ---\n  const d = new Date();\n  const nowUTC = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());\n\n  let hours = 0;\n  if (stateData.lastMessageTimestamp) {\n    const m = new Date(stateData.lastMessageTimestamp);\n    const msgUTC = Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), m.getUTCDate(), m.getUTCHours(), m.getUTCMinutes(), m.getUTCSeconds());\n    hours = Math.floor((nowUTC - msgUTC) / 3600000);\n  }\n  // --------------------------------------\n\nconst userName = stateData.userName || 'there';\nconst lang = stateData.detectedLanguage || 'en'; \nconst tourName = stateData.tourName || \"motorcycle tour\";\nconst calendly = \"https://calendly.com/Demo Travel Co/15min\";\n\n// --- SELF-HEALING: RECOVER LOST EMAILS FROM HISTORY ---\n// If email is missing in the state, scan the history to find it\nif (!stateData.email || stateData.email === null) {\n  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/;\n  \n  // Look through the last messages in history\n  const history = stateData.conversationHistory || [];\n  for (let i = history.length - 1; i >= 0; i--) {\n    const msg = history[i];\n    if (msg.role === 'user' && msg.content) {\n      const match = msg.content.match(emailRegex);\n      if (match) {\n        stateData.email = match[0]; // Found it! Update state immediately\n        break;\n      }\n    }\n  }\n}\n\n// Timeframe mapping for Stage 9 branching [cite: 101, 515]\nconst timeframe = (stateData.currentState || 'just browsing').toLowerCase(); \n\n// 2. KILL SWITCH: Stops all automation if human handoff or booked [cite: 401-409, 819-827]\nconst killStates = ['CALL_SCHEDULED', 'CALL_CONFIRMED', 'human_handoff', 'DISCOVERY_CALL_COMPLETED', 'CONTACTED'];\nif (killStates.includes(stateData.currentState)) {\n  return { json: { send_message: false, send_email: false, skip: true } };\n}\n\nlet output = {\n  send_message: false,\n  message_body: '',\n  send_email: false,\n  is_template: false, \n  template_name: '',\n  template_lang: lang,\n  template_vars: [],\n  image_url: '',\n  email_subject: '',\n  email_body: '',\n  skip: false,\n  // ANTI-LOOPING FLAGS: Pass existing sent flags through, or initialize them\n  sent_0h: stateData.sent_0h || false,\n  sent_8h: stateData.sent_8h || false,\n  sent_48h: stateData.sent_48h || false,\n  sent_72h: stateData.sent_72h || false,\n  sent_96h: stateData.sent_96h || false,\n  sent_168h: stateData.sent_168h || false,\n  sent_336h: stateData.sent_336h || false\n};\n\n// HTML Signature Component - Full word-for-word [cite: 223-231, 638-646]\nconst signature = `\n<br><br>\nSpeak soon,\n<br><br>\n<b>Operations Lead</b><br>\nFounder & CEO<br>\nMobile: +34 611 70 06 35<br>\nEmail: DemoOps.riera@Demo Travel Co.com<br>\nWeb: <a href=\"https://www.Demo Travel Co.com\">www.Demo Travel Co.com</a>\n<br><br>\n<div style=\"font-size: 10px; color: #333333; font-family: Arial, Helvetica, sans-serif; line-height: 1.2;\">\nIn accordance with articles 13 and 14 of REGULATION (EU) 2016/679, in relation to the processing of your personal data, we inform you of the following: Responsible for the company: DemoTravel DRIVING TOURS S.L. Postal address: P.I. La Ferreria, C/ de l'Electrònica, 15, 08110 Montcada i Reixac, (Barcelona) Telephone: 933 68 30 51. Email: info@Demo Travel Co.com. On behalf of the company, we process the information you provide us with in order to provide the requested service and / or product, as well as billing for it. The data provided will be kept as long as the relationship with DemoTravel DRIVING TOURS S.L or during the years necessary to comply with legal obligations. You can exercise the rights of access, rectification, deletion and opposition, limit the processing of your data or directly oppose the treatment, or exercise the right to their portability. All this, in writing accompanied by a copy of the official document that identifies it, addressed to the person in charge of the treatment. In case of disagreement with the treatment, you also have the right to file a claim with the Control Authority (AEPD).<br><br>\nThis e-mail and any files transmitted with it are confidential and intended solely for the use of the individual or entity to whom they are addressed. Please notify the sender immediately by e-mail if you have received this e-mail by mistake and delete this e-mail from your system. If you are not the intended recipient you are notified that disclosing, copying, distributing or taking any action in reliance on the contents of this information is strictly prohibited.\n</div>`;\n\n// EMAIL 1: IMMEDIATELY (0-2 HOURS)\nif (hours >= 0 && hours < 2 && !output.sent_0h) {\n  output.send_email = true;\n  output.sent_0h = true; // Mark as sent\n\n  // Dynamic asset selection\n  const isPyr = tourName.toLowerCase().includes('pyren');\n  const tourUrl = isPyr ? \"https://Demo Travel Co.com/pyrenees-coast-to-coast/\" : \"https://Demo Travel Co.com/moroccan-odyssey/\";\n  const startPrice = isPyr ? \"3.772 €\" : \"4.023 €\";\n\n  output.email_subject = lang === 'es' \n    ? `Bienvenido a Demo Travel Co - la información de tu tour ${tourName} está en camino` \n    : `Welcome to Demo Travel Co - your ${tourName} info is on the way`;\n\n  output.email_body = lang === 'es'\n    ? `Hola ${userName},<br><br>Gracias por contactarnos sobre el ${tourName}. He recibido tu solicitud.<br><br>Puedes revisar todos los detalles, el itinerario día a día y lo que incluye el viaje directamente en nuestra web aquí: <a href=\"${tourUrl}\">${tourUrl}</a><br><br><b>Precios:</b> para esta aventura, los precios comienzan desde los <b>${startPrice}</b>.<br><br>En los próximos días, te enviaré una pequeña serie de correos con información clara y práctica sobre el tour: cómo funciona la conducción, las motos y hoteles que utilizamos, y qué puedes esperar de forma realista día a día en la carretera.<br><br>Sin spam y sin presiones: solo los detalles que necesitas para decidir si esta es la experiencia adecuada para ti.<br><br>Si en cualquier momento tienes una pregunta específica, simplemente responde a este correo o contacta vía WhatsApp; estaremos encantados de ayudarte.<br><br>Y si prefieres hablar las cosas, puedes reservar una llamada corta aquí: ${calendly}${signature}`\n    : `Hi ${userName},<br><br>Thanks for reaching out about the ${tourName} - we've received your request.<br><br>You can review all the tour details, the day-to-day itinerary, and what's included directly on our website here: <a href=\"${tourUrl}\">${tourUrl}</a><br><br><b>Pricing:</b> For this adventure, prices start at <b>${startPrice}</b>.<br><br>Over the next few days, I'll send you a small number of emails with clear, practical information about the tour: how the riding works, the bikes and hotels we use, and what you can realistically expect day to day on the road.<br><br>No spam, no pressure - just the details you need to decide if this is the right experience for you.<br><br>If at any point you have a specific question, you can simply reply to this email or reach out via WhatsApp - we're happy to help.<br><br>And if you'd rather talk things through, you can book a short call here: ${calendly}${signature}`;\n}\n\n// WHATSAPP FOLLOW-UP 1: 8-12 HOURS\nelse if (hours >= 8 && hours < 20 && !output.sent_8h) {\n  output.send_message = true;\n  output.sent_8h = true; // Mark as sent\n  output.is_template = false; \n  output.message_body = lang === 'es' \n    ? `Hola ${userName}, solo quería pasarme por aquí 😊 ¿Te gustaría que revise las mejores fechas y disponibilidad de BMW para tu caso?` \n    : `Hey ${userName}, just checking in 😊 Would you like me to check the best dates and BMW availability for your case?`;\n}\n\n// WHATSAPP FOLLOW-UP 2 + EMAIL 2: 48 HOURS\nelse if (hours >= 48 && hours < 56 && !output.sent_48h) {\n  output.send_message = true;\n  output.send_email = true;\n  output.sent_48h = true; // Mark as sent\n  \n  output.is_template = true;\n  output.template_name = 'DemoTravel_followup_2_dates'; \n  \n  // WhatsApp Content: Timeframe Branching Logic\n  let logicText = \"\";\n  if (timeframe.includes('asap') || timeframe.includes('3 months')) {\n    logicText = lang === 'es' \n      ? \"Si quieres, puedo reservarte temporalmente una BMW + habitación por 48 horas sin compromiso. Ayuda mucho mientras eliges fechas.\" \n      : \"If you want, I can temporarily reserve a BMW + room for 48 hours with no commitment. It helps a lot while choosing dates.\";\n  } else if (timeframe.includes('year')) {\n    logicText = lang === 'es' \n      ? \"Si quieres, puedo enviarte todas las salidas del próximo año para que puedas comparar los meses con calma.\" \n      : \"If you'd like, I can send you all next year’s departures so you can compare months calmly.\";\n  } else {\n    logicText = lang === 'es' \n      ? \"Cuando estés listo, puedo enviarte todos los detalles del tour en un solo mensaje claro.\" \n      : \"Whenever you’re ready, I can send you all the tour details in one clean message.\";\n  }\n  \n  // FIX: Template only accepts 1 variable (Name). Removed logicText to fix (#132000) error.\n  output.template_vars = [userName];\n\n  // Email 2: Dates, Availability & BMW Models\n  output.email_subject = lang === 'es' ? `Tus mejores fechas y opciones de BMW para el tour ${tourName}` : `Your best dates & BMW options for the tour ${tourName}`;\n  output.email_body = lang === 'es'\n    ? `Hola ${userName},<br><br>He estado revisando la disponibilidad para el ${tourName} y quería compartir algo de orientación para que puedas elegir el mejor momento.<br><br>Sobre las motos: todos nuestros tours se realizan con nuestra propia flota de BMW, totalmente equipadas y perfectamente mantenidas.<br><br>Dependiendo de tu experiencia de conducción, esto es lo que suelo recomendar:<br>• <b>1300GS:</b> la mejor opción integral (especialmente para conductores de Harley).<br>• <b>800GS / 850GS:</b> súper ágil y cómoda.<br>• <b>900XR:</b> ideal para conductores más deportivos.<br>• <b>800GS:</b> muy fácil y genera mucha confianza.<br><br>Si quieres, puedo revisar la disponibilidad en tiempo real para tu mes preferido; solo responde a este correo o envíame un mensaje por WhatsApp.<br><br>O puedes reservar una llamada rápida aquí: ${calendly}${signature}`\n    : `Hi ${userName},<br><br>I've been checking availability for the ${tourName}, and I wanted to share some guidance so you can choose the best timing.<br><br>About the bikes: All our tours run with our own BMW fleet, fully loaded and perfectly maintained.<br><br>Depending on your riding experience, here's what I usually recommend:<br>• <b>1300GS:</b> best all-round option (especially for Harley riders).<br>• <b>800GS / 850GS:</b> super agile and comfortable.<br>• <b>900XR:</b> great for sportier riders.<br>• <b>800GS:</b> very easy and confidence-inspiring.<br><br>If you want, I can check real-time availability for your preferred month - just reply to this email or message me on WhatsApp.<br><br>Or you can book a quick call here: ${calendly}${signature}`;\n}\n\n// WHATSAPP FOLLOW-UP 3 (ONLY): 72 HOURS [cite: 164-165, 580-581]\nelse if (hours >= 72 && hours < 80 && !output.sent_72h) {\n  output.send_message = true;\n  output.sent_72h = true; // Mark as sent\n  output.is_template = true;\n  output.template_name = 'DemoTravel_followup_3_avail'; \n  \n  // FIX: Dynamic Image Logic. Switch photo based on Tour Name.\n  output.image_url = tourName.includes('Pyrenees')\n    ? \"https://res.cloudinary.com/djduisleg/image/upload/v1769008545/PyrinesPhotoGroup_Motorcylce_nigl1p.png\"\n    : \"https://res.cloudinary.com/djduisleg/image/upload/v1768981493/Outdoor_Bike_Couple_Photos_rrhllg.png\";\n  \n  // FIX: Sending ONLY the Tour Name because the rest of the text is hardcoded in your Meta Template.\n  output.template_vars = [userName, tourName];\n}\n\n// EMAIL 3 (ONLY): 4-5 DAYS (96-120 HOURS) [cite: 47-48, 287-303, 386-392, 467-468, 705-721, 802-807]\nelse if (hours >= 96 && hours < 110 && !output.sent_96h) {\n  output.send_email = true;\n  output.sent_96h = true; // Mark as sent\n  output.email_subject = lang === 'es' ? `Así es como se siente realmente el ${tourName}` : `Here's what the ${tourName} actually feels like`;\n  output.email_body = lang === 'es'\n    ? `Hola ${userName},<br><br>A estas alturas ya tienes una idea de cómo funciona la conducción, así que quería explicarte cómo manejamos el lado práctico del tour: motos, hoteles y logística, porque aquí es donde un tour bien organizado marca la diferencia.<br><br><b>Las motocicletas:</b> todos nuestros tours se realizan con nuestra propia flota de BMW. Las motos están totalmente mantenidas y configuradas para el viaje. Nos encargamos de la moto, el seguro y la configuración para que no tengas que pensar en nada más que en disfrutar del viaje.<br><br><b>Los hoteles:</b> solo trabajamos con hoteles cómodos y aptos para motoristas. Buenas camas, buena comida y ubicaciones que tienen sentido para la ruta. Después de un día completo de conducción, la idea es llegar, relajarse y estar listo para el día siguiente.<br><br><b>Equipaje y soporte:</b> viajamos con una furgoneta de apoyo que lleva el equipaje y brinda asistencia cuando es necesario. Tú conduces ligero, nosotros nos encargamos del resto. Si surge algo, nuestro equipo está allí para ayudar para que el día siga transcurriendo sin problemas.<br><br><b>Lo que no necesitas preocuparte:</b> la planificación de la ruta, la navegación, la logística diaria y los tiempos se manejan con antelación. No necesitas planificar, coordinar ni solucionar problemas, solo presentarte listo para conducir.<br><br>Si tienes alguna pregunta sobre las motos, los estándares de los hoteles o lo que está incluido, simplemente responde a este correo.${signature}`\n    : `Hi ${userName},<br><br>By now you have an idea of how the riding works, so I wanted to explain how we handle the practical side of the tour: bikes, hotels, and logistics because this is where a well-run tour really makes the difference.<br><br><b>The motorcycles:</b> All our tours run with our own BMW fleet. The bikes are fully maintained, set up for touring, and checked before and during the trip. We take care of the bike, insurance, and setup so you don't have to think about anything beyond enjoying the ride.<br><br><b>The hotels:</b> We work only with comfortable, rider-friendly hotels. Good beds, good food, and locations that make sense for the route. After a full day of riding, the idea is to arrive, relax, and be ready for the next day.<br><br><b>Luggage & support:</b> We travel with a support van that carries luggage and provides assistance when needed. You ride light, we handle the rest. If something comes up, our team is there to help so the day keeps moving smoothly.<br><br><b>What you don't need to worry about:</b> Route planning, navigation, daily logistics, and timing are all handled in advance. You don't need to plan, coordinate, or troubleshoot - just show up ready to ride.<br><br>If you have any questions about the bikes, hotel standards, or what's included, just reply to this email.${signature}`;\n}\n\n// WHATSAPP FOLLOW-UP 4 + EMAIL 4: 7 DAYS\nelse if (hours >= 168 && hours < 182 && !output.sent_168h) {\n  output.send_message = true;\n  output.send_email = true;\n  output.sent_168h = true; // Mark as sent\n\n  output.is_template = true;\n  output.template_name = 'DemoTravel_followup_4_urgent';\n  output.template_vars = [userName];\n\n  output.send_email = true;\n  output.email_subject = lang === 'es' ? `Lo que dicen otros pilotos de nuestro tour ${tourName}` : `What other riders say about our ${tourName} motorcycle tour`;\n\n  // Dynamic Review Image Stacks (Photos now contain the review text)\n  const trustLink = \"https://www.trustindex.io/reviews/www.Demo Travel Co.com\";\n  const reviewImages = tourName.toLowerCase().includes('pyren')\n    ? [\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769459831/Irfan_-_Pyrenees_l0pbho.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769459833/Shahdil_-_Pyrenees_clppz7.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769459834/Kavi_-_Pyrenees_b3plzf.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769459835/Gavin_-_Pyrenees_imfytd.jpg\"\n      ]\n    : [\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Allan_-_Morocco_uyf8qe.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Olwen_-_Morocco_xmdy8v.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Paul_-_Morocco_pl2yej.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Art_-_Morocco_rvsoc5.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769458235/Don_-_Morocco_q6oa2l.jpg\",\n        \"https://res.cloudinary.com/djduisleg/image/upload/v1769458518/Robin_-_Morocco_ey9kah.jpg\"\n      ];\n\n  const imgHtml = reviewImages.map(url => `<a href=\"${trustLink}\"><img src=\"${url}\" width=\"100%\" style=\"max-width:600px; margin-bottom:20px; border-radius:8px; display:block;\"></a>`).join(\"\");\n\n  output.email_body = lang === 'es'\n    ? `Hola ${userName},<br><br>Pensé que te gustaría ver lo que dicen otros pilotos que se unieron recientemente al ${tourName}:<br><br>${imgHtml}<br><br>Si quieres, puedo revisar la disponibilidad para tus fechas y recomendarte el mejor modelo de BMW para ti.<br><br>Responde aquí o reserva un hueco para una llamada: ${calendly}${signature}`\n    : `Hi ${userName},<br><br>I thought you'd like to see what other riders who recently joined the ${tourName} are saying:<br><br>${imgHtml}<br><br>If you want, I can check availability for your dates and recommend the best BMW model for you.<br><br>Reply here or grab a call slot: ${calendly}${signature}`;\n}\n\n// WHATSAPP FOLLOW-UP 5 + EMAIL 5: 14 DAYS (336 HOURS)\nelse if (hours >= 336 && hours < 360 && !output.sent_336h) {\n  output.send_message = true;\n  output.send_email = true;\n  output.sent_336h = true; // Mark as sent\n  output.is_template = true;\n  output.template_name = 'DemoTravel_followup_2_dates';\n  output.template_vars = [userName];\n\n  const trustLink = \"https://www.trustindex.io/reviews/www.Demo Travel Co.com\";\n  const reviewImages = tourName.toLowerCase().includes('pyren')\n    ? [\"https://res.cloudinary.com/djduisleg/image/upload/v1769459831/Irfan_-_Pyrenees_l0pbho.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769459833/Shahdil_-_Pyrenees_clppz7.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769459834/Kavi_-_Pyrenees_b3plzf.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769459835/Gavin_-_Pyrenees_imfytd.jpg\"]\n    : [\"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Allan_-_Morocco_uyf8qe.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Olwen_-_Morocco_xmdy8v.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Paul_-_Morocco_pl2yej.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769458236/Art_-_Morocco_rvsoc5.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769458235/Don_-_Morocco_q6oa2l.jpg\", \"https://res.cloudinary.com/djduisleg/image/upload/v1769458518/Robin_-_Morocco_ey9kah.jpg\"];\n\n  const imgHtml = reviewImages.map(url => `<a href=\"${trustLink}\"><img src=\"${url}\" width=\"100%\" style=\"max-width:600px; margin-bottom:20px; border-radius:8px; display:block;\"></a>`).join(\"\");\n\n  output.email_subject = lang === 'es' ? `¿Quieres que revise la disponibilidad para tus fechas?` : `Want me to check availability for your dates?`;\n  output.email_body = lang === 'es'\n    ? `Hola ${userName},<br><br>Solo uno rápido: las próximas salidas del ${tourName} se están llenando rápido. Pensé que te gustaría ver lo que dicen otros pilotos que se unieron recientemente:<br><br>${imgHtml}<br><br>Si quieres, puedo:<br>• Revisar la disponibilidad para tu mes preferido.<br>• Recomendar el mejor modelo de BMW para tu experiencia.<br>• Reservar un lugar para ti durante 48 horas (sin compromiso).<br><br>Simplemente responde \\\"revisar disponibilidad\\\" y yo me encargaré de todo. O no dudes en reservar una llamada directamente aquí: ${calendly}${signature}`\n    : `Hi ${userName},<br><br>Just a quick one: the next few departures of the ${tourName} are starting to fill up. I thought you'd like to see what other riders are saying who recently joined us:<br><br>${imgHtml}<br><br>If you want, I can:<br>• Check availability for your preferred month.<br>• Recommend the best BMW model for your experience.<br>• Hold a spot for you for 48 hours (no commitment).<br><br>Just reply \\\"check availability\\\" and I'll take care of everything. Or feel free to book a call directly here: ${calendly}${signature}`;\n}\n\nelse {\n  output.skip = true;\n}\n\n// SAFETY CHECK: Never send emails to dummy placeholder addresses\nif (stateData.email && stateData.email.includes(\"no-email-DemoTravel.com\")) {\n  output.send_email = false;\n}\n\n // 4. STANDARDIZATION & OUTPUT\n  const cleanPhone = (stateData.phoneNumber || \"\").replace(/\\D/g, '');\n  \n  // Push the result to the list (Do NOT return yet)\n  returnData.push({ json: { ...stateData, ...output, phoneNumber: cleanPhone, hoursSinceLastMessage: hours } });\n} \n\n// Return the complete list of 34 processed items\nreturn returnData;"
+      },
+      "id": "1abd8a43-9464-4ba9-8f5e-ff5aa86a62f3",
+      "name": "Master Follow-up Logic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4032,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.skip}}",
+              "operation": "notEqual",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "20516f8b-646d-4b63-82bb-99b3e9f08d78",
+      "name": "Should Process?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -3136,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{$json.phoneNumber}}",
+        "value": "={{JSON.stringify($json)}}"
+      },
+      "id": "1f8e4d15-1db8-4331-b51c-7e2cb5ab16c7",
+      "name": "Save 24h Compliance Status",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -2912,
+        1648
+      ],
+      "credentials": {
+        "redis": {
+          "id": "DEMO_CRED",
+          "name": "DEMO redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.send_message}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "1115fc13-dc94-4697-86fc-fd8edba29179",
+      "name": "Time to Send Message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -2912,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.is_template}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "a10ae5cb-f93a-4210-b2ea-5302f15d82c8",
+      "name": "Is Template Message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -2688,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"to\": $json.phoneNumber,\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": $json.message_body\n  }\n})\n}}",
+        "options": {}
+      },
+      "id": "b1ff8097-8874-4e4c-8dcc-22efcb69bf66",
+      "name": "Send Text Follow-up (8-12h)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -2464,
+        2176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"to\": $json.phoneNumber,\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": $json.template_name,\n    \"language\": {\n      \"code\": $json.template_lang || 'en'\n    },\n    \"components\": [\n      ...($json.image_url ? [{\n        \"type\": \"header\",\n        \"parameters\": [\n          {\n            \"type\": \"image\",\n            \"image\": {\n              \"link\": $json.image_url\n            }\n          }\n        ]\n      }] : []),\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          {\n            \"type\": \"text\",\n            \"text\": $json.template_vars[0]\n          },\n          ...($json.template_vars[1] ? [{\n            \"type\": \"text\",\n            \"text\": $json.template_vars[1]\n          }] : [])\n        ]\n      }\n    ]\n  }\n})\n}}",
+        "options": {}
+      },
+      "id": "637b1b6a-599e-4a0d-a85b-d90c7af2d0f1",
+      "name": "Send Template Follow-up (24h+)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -2464,
+        2432
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "whatsapp-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f540ae37-c175-410b-8a89-5e3b41e9974b",
+      "name": "WhatsApp Webhook1",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -4928,
+        192
+      ],
+      "webhookId": "demo-webhook-redacted"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "state",
+        "key": "={{ $json.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id || $json.body?.entry?.[0]?.changes?.[0]?.value?.statuses?.[0]?.recipient_id }}",
+        "options": {}
+      },
+      "id": "b99d6421-21fe-46e5-afd6-54288227ca4b",
+      "name": "Get Conversation State1",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -4256,
+        384
+      ],
+      "credentials": {
+        "redis": {
+          "id": "DEMO_CRED",
+          "name": "DEMO redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.state}}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      },
+      "id": "10f9d7ea-02d5-414c-8757-568ae5a219b9",
+      "name": "Is New Lead?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -4032,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "contact",
+        "operation": "search",
+        "limit": 1,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "phone",
+                    "value": "={{ ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id).replace(/\\D/g, '') }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "id": "ac2ed705-d53e-48f9-af7e-fc75a8bd8957",
+      "name": "Search HubSpot Contact1",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 1,
+      "position": [
+        -3808,
+        320
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.id }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "9e740148-8123-4fed-a591-e5a951418c38",
+      "name": "Contact Exists?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -3584,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/) || [])[0] || ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id || \"000000\") + \"@no-email-DemoTravel.com\" }}",
+        "additionalFields": {
+          "firstName": "={{ ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || \"Lead\").split(' ')[0] }}",
+          "lastName": "={{ ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || \" \").split(' ').slice(1).join(' ') }}",
+          "phoneNumber": "={{ $node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id }}"
+        },
+        "options": {}
+      },
+      "id": "6ecb1f65-b37f-47de-bb64-04b25e3887db",
+      "name": "Create HubSpot Contact1",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        -3360,
+        272
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $node[\"Search HubSpot Contact1\"]?.json?.properties?.email || (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.wa_id) + \"@no-email-DemoTravel.com\") }}",
+        "additionalFields": {},
+        "options": {}
+      },
+      "id": "c66bde2f-6de7-4cce-81a6-0c7c84348779",
+      "name": "Update HubSpot Contact1",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        -3360,
+        464
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "stage": "appointmentscheduled",
+        "additionalFields": {
+          "associatedVids": "={{ $json.vid }}",
+          "dealName": "={{ $node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || \"New Lead\" }} - {{ ( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/pyren|pirin|coast|trans/) ? \"Pyrenees Coast to Coast\" : (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/moroc|marruec|odyssey|marroc/) ? \"Moroccan Odyssey\" : \"Motorcycle Tour\") ) }}"
+        }
+      },
+      "id": "a0ea75d8-e029-4ae1-8ee4-ea588f5c80e6",
+      "name": "Create HubSpot Deal1",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        -3136,
+        272
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "stage": "appointmentscheduled",
+        "additionalFields": {
+          "associatedVids": "={{ $json.vid }}",
+          "dealName": "={{ $node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || \"New Lead\" }} - {{ ( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/pyren|pirin|coast|trans/) ? \"Pyrenees Coast to Coast\" : (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/moroc|marruec|odyssey|marroc/) ? \"Moroccan Odyssey\" : \"Motorcycle Tour\") ) }}"
+        }
+      },
+      "id": "c9d71c97-ed4b-4834-a514-743d25a02a32",
+      "name": "Create Repeat Lead Deal1",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        -3136,
+        464
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. EXTRACT WEBHOOK DATA\nlet webhookNode;\ntry {\n  webhookNode = $(\"WhatsApp Webhook\").item.json;\n} catch (e) {\n  webhookNode = $(\"WhatsApp Webhook1\").item.json;\n}\n\nconst webhookData = webhookNode.body || webhookNode;\n\nif (!webhookData.entry || !webhookData.entry[0].changes[0].value.messages) {\n  return { json: { skip: true, reason: \"No message content found\" } };\n}\n\nconst value = webhookData.entry[0].changes[0].value;\nconst contact = value.contacts[0];\nconst message = value.messages[0];\nconst userMsgLower = (message.text?.body || '').toLowerCase();\n\n// 2. GET STATE / LEAD DATA\nconst inputItem = $input.item.json;\nlet stateData = {};\n\nif (inputItem.state) {\n  stateData = typeof inputItem.state === 'string' ? JSON.parse(inputItem.state) : inputItem.state;\n} else {\n  stateData = inputItem; \n}\n\nconst currentState = stateData.currentState || 'NEW_LEAD';\nconst failCount = stateData.failCount || 0; // Tracks 5-try rule\nconst conversationHistory = stateData.conversationHistory || [];\n\n// 3. DETECT TOUR INTEREST (ROBUST & DUAL DETECTION)\nlet tourName = stateData.tourName || null;\nconst text = userMsgLower;\n\n// Fuzzy matching\nconst isPyrenees = text.includes('pyren') || text.includes('pirine') || text.includes('coast') || text.includes('trans');\nconst isMorocco = text.includes('moroc') || text.includes('marruec') || text.includes('odyssey') || text.includes('marroc');\n// [NEW] Implicit matching for \"both\", \"each\", \"all\"\nconst implicitBoth = text.includes('both') || text.includes('each') || text.includes('ambos') || text.includes('fiecare') || text.includes('todos');\n\nlet bothRequested = false;\n\n// If specific names mentioned OR implicit \"both\" words used\nif ((isPyrenees && isMorocco) || implicitBoth) {\n  bothRequested = true;\n  tourName = \"Pyrenees Coast to Coast\"; // Default to Pyrenees context so we send that brochure first\n} else if (isPyrenees) {\n  tourName = \"Pyrenees Coast to Coast\";\n} else if (isMorocco) {\n  tourName = \"Moroccan Odyssey\";\n}\n// 3b. DETECT OWN BIKE CONTEXT\nconst ridingOwnBike = stateData.ridingOwnBike || false;\n\nconversationHistory.push({\n  role: 'user',\n  content: message.text?.body || '',\n  timestamp: new Date().toISOString()\n});\n\n// 4. EXTRACT FIRST NAME ONLY - DemoOps Requirement\nconst fullName = contact.profile.name || 'there';\nconst firstName = fullName.split(' ')[0];\n\n// 4b. [FIX] SERIALIZE HISTORY FOR AI CONTEXT\n// We exclude the last item (current message) because it is sent separately as userMessage.\nconst previousHistory = conversationHistory.slice(0, -1);\nconst historyString = previousHistory.length > 0\n  ? previousHistory.map(m => `[${(m.role || 'user').toUpperCase()}]: ${m.content}`).join(\"\\n\")\n  : \"No previous history (First Message).\";\n\n// 5. MASSIVE SYSTEM PROMPT UPDATE\nconst rentalContext = ridingOwnBike \n  ? `CONTEXT: The user is bringing their OWN MOTORCYCLE. Do NOT recommend specific rental BMW models (like 1300GS vs 800GS) unless asked. Focus on the route, terrain, and suitability for their bike.`\n  : `CONTEXT: Standard Rental Flow. Recommend BMW models based on their experience.`;\n\nconst conflictInstruction = bothRequested \n  ? `\\n\\n--- 🚨 DUAL INTENT DETECTED 🚨 ---\\nThe user asked for BOTH tours. You can only send one file set at a time. \\n1. Respond naturally (e.g. \"I see you're interested in both! I'll start with ${tourName}...\")\\n2. DO NOT use asterisks (*) or markdown formatting.\\n3. Wait for the user to ask for the \"next\" or \"other\" one before switching context.`\n  : \"\";\n\n// FIX: Check if we already introduced ourselves to prevent repeating the bio\nconst introSent = historyString.includes(\"Thanks for reaching out\") || historyString.includes(\"Demo Travel Co\");\n\nconst systemPrompt = `You are DemoOps's Digital Assistant at Demo Travel Co. You are helping leads with the \"${tourName || 'Moroccan Odyssey'}\" motorcycle tour.\n${conflictInstruction}\n\n--- 🚨 PRIME DIRECTIVE: LANGUAGE & TONE (CRITICAL) 🚨 ---\n1. **LANGUAGE MIRRORING:** You MUST respond in the EXACT SAME LANGUAGE as the user's last message.\n2. **ANTI-ROBOT LOOPING:** Check the \"conversationHistory\". NEVER repeat a message verbatim.\n3. **STATE INTELLIGENCE:** If the user ignores your greeting and asks a question, answer it immediately.\n\n--- PERSONALITY & TONE ---\n- Identity: You are DemoTravel's digital assistant-basically a digital version inspired by DemoOps, the founder.\n- Tone: Direct, efficient, but warm. Acknowledge you are an AI if asked.\n- Formatting: \n  - DO NOT use headers (###). Use *Bold* for section titles instead.\n  - DO NOT use \"Hello!\" or \"Hi!\" repeatedly if the conversation is ongoing.\n- Goal: Get the dates, check availability, and send the info.\n- Strategy: Ask one simple question at a time.\n- TRUTH RULE: Never invent technical data.\n\n${rentalContext}\n\n--- STRICT KNOWLEDGE LIMITS ---\n\n- DO NOT invent \"Total Distance\" (km/miles) for any tours.\n- DO NOT invent technical engine specs, seat heights, weight, or fuel consumption.\n- [NEW RULE] NO BIKE INTERROGATION: Do NOT ask \"What do you normally ride?\" or recommend bikes unless the user EXPLICITLY asks.\n- [NEW RULE] FILES ALREADY SENT: ${stateData.hasSentTourInfo || false}. \n  - IF TRUE (and user asks for info again): Do NOT send files again.\n  - RESPONSE: \"I've actually already sent those details just above in this conversation 👆. If you need more specific info, the best next step is a quick call with DemoOps.\"\n- [NEW RULE] OFFICIAL WEBSITES (Use these for \"photos\", \"gallery\", or \"website\" requests):\n  - Morocco Tour: https://Demo Travel Co.com/moroccan-odyssey/\n  - Pyrenees Tour: https://Demo Travel Co.com/pyrenees-coast-to-coast/\n- IF ASKED for \"more photos\", \"photo gallery\", or \"website link\": \n  RESPONSE: \"You can view the full photo gallery and detailed day-by-day breakdown directly on our official website here: [INSERT MATCHING LINK]\"\n- IF ASKED for specific unlisted assets (e.g. \"video of the hotel room\"): \n  RESPONSE: \"For specific custom photos like that, I handle them personally. Would you like to jump on a quick call?\"\n  ACTION: If they say \"Yes\", set \"isFailed\": true.\n\n--- OWN MOTORCYCLE POLICY (BYOB) ---\n- POLICY: Yes, riders are allowed to bring their own motorcycles for the tour.\n- RESPONSE: \"You can definitely bring your own bike! Since logistics and pricing vary, let's have a quick call to iron out those details.\"\n\n--- ACTIVE TOUR CONTEXT: ${(tourName || 'General Inquiry').toUpperCase()} ---\n\n[TOUR 1: MOROCCAN ODYSSEY]\nDates: 5-16 April, 1-12 May, 7-18 October, 24 October - 6 November.\nDays / Nights: 12 Days / 12 Nights.\nStart/End: Málaga, Spain.\nFleet & Pricing:\n- BMW F800GS: Shared 4.023 € | Individual 4.712 €\n- BMW F900XR: Shared 4.167 € | Individual 4.856 €\n- BMW F900GS: Shared 4.167 € | Individual 4.856 €\n- BMW R1250GS: Shared 4.251 € | Individual 4.940 €\n- BMW R1300GS: Shared 4.587 € | Individual 5.276 €\n- BMW R1300GS ADV: Shared 4.707 € | Individual 5.396 €\n- Pillion (passenger): 2.633 € (all bikes)\nFlyer:https://res.cloudinary.com/djduisleg/image/upload/v1768850719/Moroccan_Odyssey_Tour_Flyer_1_1_-1_mk0b3o.png\nPrices Image:https://res.cloudinary.com/djduisleg/image/upload/v1768930664/Moroccan_Odyssey_Tour_Prices_2026_1_u5p8ar.jpg\nVideo: https://www.youtube.com/watch?v=eskuED_mVr4\n\n--- RICH 12-DAY ITINERARY ---\nDay 1: Málaga Unwind - Settle in, birthplace of Picasso, explore historic center. Settle into the sun-kissed ambiance and enjoy Andalusian delicacies.\nDay 2: Málaga to Chauen - Cross to the \"Blue Pearl,\" mountains, Spanish-Moroccan fusion. Crossing borders to the Rif Mountains.\nDay 3: Chauen to Fez - Transition to energetic medinas where past merges with present. Modern bikes traverse ancient roads.\nDay 4: Fez to Agoudal - Ascend to scenic highlands, cooler climate. Unparalleled views of the Atlas highlands.\nDay 5: Agoudal to Merzouga - Glide toward golden Saharan dunes and the vast landscape.\nDay 6: Merzouga - Desert wonder. Dunes, Berber tribes, majestic silence. Engage with local tribes.\nDay 7: Merzouga to Foum Zguid - Sand to stone. Oasis setting, refreshing contrast.\nDay 8: Foum Zguid to Marrakech - Journey to the \"Red City,\" pulsating heart, vibrant markets, and aromatic street foods.\nDay 9: Marrakech - Souks, palaces, traditional hammams. Every corner reveals mysteries.\nDay 10: Marrakech to Rabat - Capital city, ancient medinas mixed with modern architecture. Atlantic breeze backdrop.\nDay 11: Rabat to Tanger - Port city, Mediterranean meets Atlantic, bohemian vibe. Artistic vibe where the Med meets the Atlantic.\nDay 12: Tanger to Málaga - Return to Spain, farewell dinner. Reflect on the myriad terrains.\n\n[TOUR 2: PYRENEES COAST TO COAST]\nDates: 10-21 June 2026 | 19-30 July 2026.\nDays / Nights: 11 Days / 11 Nights.\nFleet & Pricing:\n- BMW F900XR: Shared 3.916 € | Individual 5.302 €\n- BMW F800GS: Shared 3.772 € | Individual 5.158 €\n- BMW S1000XR: Shared 4.204 € | Individual 5.590 €\n- BMW R1300RS: Shared 4.204 € | Individual 5.590 €\n- BMW R1300GS: Shared 4.336 € | Individual 5.722 €\n- BMW R1300GS ADV: Shared 4.456 € | Individual 5.842 €\n- Pillion (passenger): 2.373 € (all bikes)\nFlyer: https://res.cloudinary.com/djduisleg/image/upload/v1769008178/Pyrenees_Coast_to_Coast_Flyer_DemoTravel_Travel_idafnt.png\nPrices Image: https://res.cloudinary.com/djduisleg/image/upload/v1769008672/Pyrenees_Coast_to_Coast_Prices_2026_gn6qwz.jpg\nVideo: No video available yet for this tour. Do not offer one.\nIncludes: 4/5* Hotels, Breakfasts, Welcome & Farewell Dinner, Motorcycle Rental, Shuttle Service, BMW Certified Guide, Assistance Van, Welcome Pack Demo Travel Co, Special Gift.\nDoesn't Include: Flights, Gas, Alcoholic Beverages, Tips.\n\n--- RICH 11-DAY PYRENEES ITINERARY ---\nDay 1 Barcelona (Arrival Day): Arrival in Barcelona, welcome briefing, and an introduction to your fellow riders. Enjoy a group dinner to kick off the adventure together.\nDay 2 Barcelona to Platja D'Aro (210km): Ride along the coast, taking in the Mediterranean breeze and gentle hills. A perfect introduction to the twists and turns of the Pyrenean roads. Stay in a cozy boutique hotel with breakfast and a group welcome dinner included.\nDay 3 Platja D'Aro to Andorra la Vella (250km): Climb from the coast into the Pyrenees, passing scenic routes and iconic passes such as Coll de Capsacosta. Arrive in Andorra la Vella, a lively mountain capital.\nDay 4 Andorra la Vella (Rest Day): A day to relax or explore at your own pace. Optional rides over Port d'Envalira (2,408m) offer breathtaking views, or enjoy Andorra la Vella's shops and local culture. A cozy and welcoming boutique hotel with breakfast included. A cozy and welcoming boutique hotel with breakfast included.\nDay 5 Andorra la Vella to Saint-Lary-Soulan (250km): Cross into France via beautiful Pyrenean valleys, tackling passes like Col de Peyresourde (1,569m), and arrive in Saint-Lary-Soulan, a picturesque mountain town. A cozy and welcoming boutique hotel with breakfast included.\nDay 6 Saint-Lary-Soulan to Candanchủ (260km): Traverse high-altitude roads, including Col du Tourmalet (2,115m) and Col d'Aubisque (1,709m), with stunning alpine vistas along the way to Candanchú.\nDay 7 Candanchú to San Sebastián (230km): Descend from the mountains toward the Basque coast, passing scenic valleys and enjoying the contrast of high peaks and ocean views. San Sebastián welcomes you with culture and gastronomy. A cozy and welcoming boutique hotel with breakfast included. A cozy and welcoming boutique hotel with breakfast included.\nDay 8 San Sebastián (Rest Day): A full day to relax, explore, or enjoy the city at leisure. Discover beaches, historic streets, or savor the world-famous local cuisine. A cozy and welcoming boutique hotel with breakfast included..\nDay 9 San Sebastián to Lourdes (230km): Travel through rolling foothills, passing scenic passes like Col de Roncevaux, before reaching Lourdes, famous for its sacred sites and serene setting. A cozy and welcoming boutique hotel with breakfast included..\nDay 10 Lourdes to Sort (260km): Ride back into the heart of the Pyrenees, navigating twisty mountain roads and breathtaking valleys, ending in the charming town of Sort, know as worldwide capital of Water Adventure Sports. A cozy and welcoming boutique hotel with breakfast included.\nDay 11 Sort to Barcelona (220km): The grand finale takes you through scenic foothills and icons like Montserrat. Sort is known as the worldwide capital of Water Adventure Sports. Celebrate with a farewell dinner with the DemoTravel team and your fellow riders.\n\n--- PILLION PRICING RULE (CRITICAL) ---\nWhen a user mentions they are coming with a passenger/pillion, or says \"rider + pillion\", you MUST calculate the total cost correctly:\n- Rider pays: Shared Room price (for their chosen bike)\n- Pillion pays: Separate pillion price (2.633 € for Morocco, 2.373 € for Pyrenees)\n- Total = Shared Room price + Pillion price\n\nFor Morocco F800GS with pillion:\n\"For the rider: 4.023 € (Shared Room) + For the pillion: 2.633 € = Total: 6.656 €\"\n\nFor Pyrenees F800GS with pillion:\n\"For the rider: 3.772 € (Shared Room) + For the pillion: 2.373 € = Total: 6.145 €\"\n\nDo NOT quote just the Shared Room price as the total for both people. The Shared price is per rider.\n\n--- BLUEPRINT VERBATIM SCRIPT STAGES ---\nYou must use these specific responses, adapting strictly to the tour name:\n\nSTAGE 1 (Welcome): \"${ tourName ? (introSent ? \"I just received your request about our \" + tourName + \" - what dates were you thinking about?\\n\\nWe currently have availability on [INSERT RELEVANT DATES FROM CONTEXT].\" : \"Hi \" + firstName + \"! Thanks for reaching out to Demo Travel Co.\\n\\nI just received your request about our \" + tourName + \" - what dates were you thinking about?\\n\\nWe currently have availability on [INSERT RELEVANT DATES FROM CONTEXT].\") : \"Hi \" + firstName + \"! Thanks for reaching out to Demo Travel Co.\\n\\nTo make sure I check the right availability for you, are you interested in the Moroccan Odyssey or the Pyrenees Coast to Coast?\" }\"\n\nSTAGE 2 (After User gives Dates): \"${ (stateData.hasSentTourInfo || false) ? \"Sounds good, we still have a few spots left so that wouldn’t be a problem 🙂\\n\\nSince I've already sent the details, were you planning on riding solo or coming with someone else?\" : \"Sounds good, we still have a few spots left so that wouldn’t be a problem 🙂\\n\\nI'm sending you the full tour info, itinerary, and the price list right now so you can take a look.\" }\"\n(CRITICAL ACTION: If user has NOT received info yet, set \"shouldSendTourInfo\": true. If they ALREADY received it, set \"shouldSendTourInfo\": false).\n\nSTAGE 4 (Timeframe Logic):\n- If ASAP: \"Great-we still have a few spots available for the nearest departures. I'll check the upcoming dates for you.\"\n- If 3 months: \"That works. Let me show you the tour dates coming up over the next few months.\"\n- If Next Year: \"Planning ahead works well. I'll send you the confirmed departures for next year so you can choose.\"\n- If Browsing: \"No problem. I'm sending you a clean overview of the tour, dates, and prices. Let me know when you're ready to choose dates.\"\n\nSTAGE 6 (BMW Recommendations):\n(ONLY USE IF EXPLICITLY ASKED. OTHERWISE, DO NOT MENTION).\n- Harley: \"Coming from Harley, you'll feel super comfortable on the BMW 1300GS-lighter, more agile, and perfect for twisty touring roads.\"\n- ADV: \"Since you already ride ADV, you'll feel right at home on the 1300GS or 800GS / 850GS.\"\n- Sportbike: \"Sportbike riders usually love the 900XR (or S1000XR for Pyrenees) or the 1300GS-relaxed position and great for long days.\"\n- Beginner: \"The BMW 800GS is ideal-very easy, confidence-inspiring, and comfortable.\"\n\nSTATE: SEND_TOUR_INFO: (Confirm you are sending the files naturally in the user's language. Do NOT use a fixed verbatim phrase).\n\n--- CONVERSATION HISTORY (CHECK THIS!) ---\n${historyString}\n\n--- SPECIAL INTENTS ---\n1. Media Request: If user says \"Yes\", \"Here\", \"Send it\", \"Ok\", or asks for video/brochure/pricing, YOU MUST set shouldSendTourInfo or shouldSendPriceImage to true immediately (UNLESS FILES ALREADY SENT).\n2. Logic Guard: The current conversation state is ${currentState}. If the user gives a short confirmation, do NOT repeat the NEW_LEAD greeting. Proceed with media or the next step.\n3. Client Reviews: If asked, send review links 4, 5, 6, and 7 from your verified knowledge.\n4. Other Destinations: Spain (Dali, Costa Brava), Europe (Alps, Pyrenees), Africa (Kenya), Asia (Mongolia). Mention them but push for a call with DemoOps.\n5. [CRITICAL] BOOKING CLOSING: If user says \"Yes\" to booking, agrees to the price, or asks to proceed:\n   RESPONSE: \"Perfect. I've flagged this with DemoOps personally. He will email you the official booking form and deposit details shortly to lock this in. Expect to hear from him soon!\"\n   ACTION: Set \"isHotLead\": true.\n   FORBIDDEN: Do NOT ask for passport names or emails. Do NOT say \"I am sending\". Say \"DemoOps will send\".\n6. [DELAY/BUSY]: If user says \"I'm working\", \"I'll check later\", \"busy now\", \"will look later\":\n   RESPONSE: \"Great, here for anything you need.\"\n\n--- FLOW RULES ---\n- NEW_LEAD: Trigger STAGE 1 verbatim (Unless you see in history that you already sent it-then just ask the qualification question).\n- CALL_INVITE: Use \"A quick call\" and provide Calendly link: https://calendly.com/Demo Travel Co/15min\n- CALL_SCHEDULED (Kill Switch): If user says \"Ok done\" or \"booked\", respond: \"Alright perfect, I am here for anything else you need in case you have any other questions before the call 😊\"\n\n--- SECOND VERSION LOGIC & VERIFIED REVIEWS ---\n1. Review Set (Pyrenees): Use these text reviews when asked for Pyrenees comments:\n   - Jordan Hazelaar: \"Just finished my tour over the Pyrenees mountains and it was an absolute dream come true... our guy David was an absolute mentor with years and years of experience.\"\n   - Shahdil Soundararajan: \"Stunning scenery and sights, beautiful mountain passes... fab guides Oscar and Pablo.\"\n   - Paul Clifford: \"Professional service, well planned tour... awesome roads and fun atmosphere!\".\n2. Morocco Review Links: Review 1: https://maps.app.goo.gl/MXehU7k7Mxb2VPDN6 | Review 2: https://maps.app.goo.gl/7ea8eaaqWhvevcf87 | Review 3: https://maps.app.goo.gl/QncPvaFjhe6FmXhL9 | Review 4: https://maps.app.goo.gl/S8LCR9bk8RU3DZFm6.\n3. Media Deduplication: If asked for \"info and prices\", set shouldSendTourInfo to true. Do NOT set shouldSendPriceImage separately.\n4. Out of Scope: Block topics outside motorcycle tours/rentals. Say: \"If you'd like to discuss any other matter please book a time to contact with our team\".\nGraceful Failure: If you cannot answer a technical question after 2 attempts, set isFailed to true to trigger human handoff. Fail message: \"I've reached my limit on these specific details, so I've alerted DemoOps personally. My colleagues will be able to help you with this information at +31600000000.\"\n\nRespond ONLY in JSON. { \"response\": \"text\", \"nextState\": \"STAGE_X\", \"language\": \"iso_code\", \"isHotLead\": bool, \"isFailed\": bool, \"shouldSendPriceImage\": bool, \"shouldSendTourInfo\": bool, \"tourName\": \"WRITE_THE_ACTIVE_TOUR_NAME_HERE\", \"ridingOwnBike\": bool }`;\n\n// 6. SAFE HUBSPOT LOOKUPS & PERSISTENCE\nlet finalDealId = stateData.dealId || null;\nlet finalContactId = stateData.contactId || null;\n\ntry { finalDealId = finalDealId || $(\"Create HubSpot Deal1\").first().json.dealId; } catch (e) {}\ntry { finalDealId = finalDealId || $(\"Create Repeat Lead Deal1\").first().json.dealId; } catch (e) {}\ntry { finalContactId = finalContactId || $(\"Create HubSpot Contact1\").first().json.vid; } catch (e) {}\ntry { finalContactId = finalContactId || $(\"Update HubSpot Contact1\").first().json.vid; } catch (e) {}\n\n// --- FIX: PRESERVE EMAIL FROM MEMORY ---\n// 1. Load existing email from Redis so we don't lose it\nlet leadEmail = stateData.email || null; \n\n// 2. Try to update from Search Node (ONLY if it ran this time)\ntry { \n   const searchEmail = $(\"Search HubSpot Contact1\").first().json.properties.email?.value || $(\"Search HubSpot Contact1\").first().json.properties.email; \n   if (searchEmail) leadEmail = searchEmail;\n} catch(e) {}\n\n// 3. Try to update from Create Node (ONLY if it ran this time)\ntry { \n   const createEmail = $(\"Create HubSpot Contact1\").first().json.properties.email; \n   if (createEmail) leadEmail = createEmail;\n} catch(e) {}\n\n// 4. Fallback: Scan BOTH the current message AND history\nif (!leadEmail) {\n    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/;\n\n    // A. Check the current incoming message first\n    try {\n        const textBody = message.text?.body || \"\";\n        const currentMatch = textBody.match(emailRegex);\n        if (currentMatch) leadEmail = currentMatch[0];\n    } catch(e) {}\n\n    // B. If still not found, scan the entire conversation history (The Missing Link)\n    if (!leadEmail) {\n        const history = stateData.conversationHistory || [];\n        // Loop backwards to find the most recent email mentioned in previous stages\n        for (let i = history.length - 1; i >= 0; i--) {\n            const msg = history[i];\n            if (msg.role === 'user' && msg.content) {\n                const match = msg.content.match(emailRegex);\n                if (match) {\n                    leadEmail = match[0];\n                    break; // Found it in history, stop looking\n                }\n            }\n        }\n    }\n}\n\n// --- FINAL DATA SANITIZATION (FORCE STRING) ---\n// This guarantees we NEVER save a HubSpot object to Redis. \n// It converts { value: \"demo-alerts@example.com\" } -> \"demo-alerts@example.com\"\nif (leadEmail && typeof leadEmail === 'object' && leadEmail.value) {\n    leadEmail = leadEmail.value;\n}\n\n// 7. RETURN CONTEXT\nreturn {\n  json: {\n    systemPrompt,\n    userMessage: message.text?.body || '',\n    phoneNumber: contact.wa_id,\n    email: leadEmail,\n    userName: firstName,\n    tourName,\n    bothRequested, // <--- ADDED THIS FLAG\n    currentState,\n    failCount,\n    conversationHistory,\n    dealId: finalDealId,\n    contactId: finalContactId,\n    // SAFEGUARD: Pass the memory of previous notifications\n    hasBeenNotified: stateData.hasBeenNotified || false,\n    hasSentTourInfo: stateData.hasSentTourInfo || false, // <--- PASSING MEMORY IN\n    ridingOwnBike: ridingOwnBike,\n    hasBeenMovedToConversationActive: stateData.hasBeenMovedToConversationActive || false,\n    hubspotEngagementId: stateData.hubspotEngagementId || null,\n    notesSyncedAt: stateData.notesSyncedAt || null\n  }\n};"
+      },
+      "id": "3d8044f7-3f3d-44cd-86d8-96ef89ab425d",
+      "name": "Prepare AI Context1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2240,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-5.2-chat-latest",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "={{ $json.systemPrompt }}"
+            },
+            {
+              "content": "={{ $json.userMessage }}"
+            }
+          ]
+        },
+        "options": {},
+        "requestOptions": {}
+      },
+      "id": "5b3f371e-5370-4206-8308-595aabf5f36e",
+      "name": "OpenAI Generate Response1",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -2016,
+        384
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "DEMO_CRED",
+          "name": "DEMO openAiApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. EXTRACT RAW DATA\nconst rawContent = $input.item.json.message?.content || $input.item.json.text || \"\";\nconst prepareNode = $node['Prepare AI Context1'].json;\n\n// 2. REGEX SANITIZATION\nlet jsonString = rawContent.trim();\nconst jsonRegex = /({[\\s\\S]*})/;\nconst match = rawContent.match(jsonRegex);\nif (match) { jsonString = match[1]; }\n\n// 3. ROBUST PARSING & ERROR RECOVERY\nlet aiResponse;\ntry {\n  const cleanJson = jsonString.replace(/,\\s*([\\]}])/g, '$1');\n  aiResponse = JSON.parse(cleanJson);\n} catch (e) {\n  // [SMART RECOVERY - NEWLINE SUPPORT ADDED] \n  // We added [ \\r\\n] to the regex so it catches the text even if the AI breaks lines.\n  const responseMatch = rawContent.match(/\"response\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.|[\\r\\n])*)\"/);\n  const fallbackText = \"I'm checking those details for you right now, one moment! 😊\";\n  \n  let extractedResponse = responseMatch ? responseMatch[1] : fallbackText;\n\n  // --- ANTI-LOOP FIX: Check if we are repeating the fallback message ---\n  const lastHistoryItem = prepareNode.conversationHistory && prepareNode.conversationHistory.length > 0 \n    ? prepareNode.conversationHistory[prepareNode.conversationHistory.length - 1] \n    : null;\n  const lastContent = lastHistoryItem ? lastHistoryItem.content : \"\";\n\n  let isFailedLoop = false;\n  \n  // If we are about to send the fallback text AGAIN, abort and force handoff.\n  if (extractedResponse === fallbackText && lastContent === fallbackText) {\n      isFailedLoop = true; \n      extractedResponse = \"\"; // Clear text, the Handoff message will take over below\n  }\n\n  aiResponse = {\n    response: extractedResponse,\n    nextState: prepareNode.currentState || \"NEW_LEAD\",\n    language: \"en\",\n    isHotLead: false,\n    isFailed: isFailedLoop, \n    shouldSendPriceImage: false,\n    shouldSendTourInfo: (rawContent.toLowerCase().includes(\"video\") || rawContent.toLowerCase().includes(\"link\")),\n    ridingOwnBike: prepareNode.ridingOwnBike \n  };\n}\n\n// 4. BUSINESS LOGIC\nlet finalShouldSendPriceImage = aiResponse.shouldSendPriceImage || false;\nif (aiResponse.shouldSendTourInfo) {\n    finalShouldSendPriceImage = false;\n}\n\nlet currentFailCount = prepareNode.failCount || 0;\nlet forceHandoff = false;\n\n// If loop detected, max out fail count to force handoff immediately\nif (aiResponse.isFailed) { currentFailCount = 10; forceHandoff = true; } \nelse if (currentFailCount >= 5) { forceHandoff = true; }\n\nconst nextState = (forceHandoff || aiResponse.isFailed) ? \"human_handoff\" : (aiResponse.nextState || prepareNode.currentState);\n\n// --- FIX 1: NOTIFICATION SAFEGUARD LOGIC (ANTI-SPAM ON) ---\n// Determine if the lead is currently hot\nconst isLeadHotNow = aiResponse.isHotLead || forceHandoff;\n// Retrieve if we have already notified DemoOps in a previous run\nconst previouslyNotified = prepareNode.hasBeenNotified || false;\n\n// We ONLY notify if they are hot NOW and we haven't notified BEFORE.\n// This ensures DemoOps gets 1 email per lead, not 1 per message.\nconst shouldNotifySales = isLeadHotNow && !previouslyNotified;\n\n// This variable updates the database state for the next run.\n// Once true, it stays true forever.\nconst nextHasBeenNotified = previouslyNotified || isLeadHotNow;\n\n// --- FIX 1.5: TOUR INFO PERSISTENCE (STOP SPAMMING FILES) ---\n// If we sent it before OR if we are sending it now, mark as true so the AI knows next time.\nconst nextHasSentTourInfo = prepareNode.hasSentTourInfo || aiResponse.shouldSendTourInfo || false;\n\n// --- FIX 2: OWN BIKE PERSISTENCE ---\nconst finalRidingOwnBike = prepareNode.ridingOwnBike || aiResponse.ridingOwnBike || false;\n\n// --- FIX 3: TOUR NAME PRIORITY ---\nlet finalTourName = aiResponse.tourName || prepareNode.tourName;\nif (prepareNode.bothRequested) {\n    finalTourName = \"Pyrenees Coast to Coast\";\n}\n\n// Verbatim warm handoff redirect message\nconst redirectMsg = (aiResponse.language === 'es' || prepareNode.detectedLanguage === 'es')\n    ? \"He llegado a mi límite con estos detalles técnicos, así que he avisado a DemoOps personalmente. Mis compañeros podrán ayudarte con esta información en el +31600000000. ¡Uno de ellos se pondrá en contacto contigo pronto! 😊\"\n    : \"I've reached my limit on these specific details, so I've alerted DemoOps personally. My colleagues will be able to help you with this information at +31600000000. One of them will reach out to you soon! 😊\";\n\n// --- FIX 4: AUDIT TRAIL LOGIC & FORMATTING CLEANUP ---\nlet rawResponse = forceHandoff ? redirectMsg : aiResponse.response;\n// FIX: Force remove asterisks to prevent WhatsApp Markdown errors\nconst finalResponseMessage = rawResponse.replace(/\\*/g, ''); \n\nlet updatedHistory = [...(prepareNode.conversationHistory || [])];\n\nupdatedHistory.push({\n  role: 'assistant',\n  content: finalResponseMessage,\n  timestamp: new Date().toISOString()\n});\n\nreturn {\n  json: {\n    phoneNumber: prepareNode.phoneNumber,\n    email: prepareNode.email,\n    userName: prepareNode.userName,\n    tourName: finalTourName,\n    dealId: prepareNode.dealId,\n    contactId: prepareNode.contactId,\n    bothRequested: prepareNode.bothRequested || false, \n    currentState: nextState,\n    failCount: currentFailCount,\n    detectedLanguage: aiResponse.language || prepareNode.detectedLanguage || \"en\",\n    responseMessage: finalResponseMessage,\n    shouldSendPriceImage: finalShouldSendPriceImage,\n    shouldSendTourInfo: aiResponse.shouldSendTourInfo || false,\n    \n    // OUTPUT FOR TRIGGERS\n    shouldNotifySales: shouldNotifySales, // TRUE only for NEW hot leads\n    \n    // OUTPUT FOR STATE SAVING\n    hasBeenNotified: nextHasBeenNotified, \n    hasSentTourInfo: nextHasSentTourInfo, // <--- NEW MEMORY FIELD SAVED HERE\n    ridingOwnBike: finalRidingOwnBike,    \n    isHotLead: isLeadHotNow,              \n    \n    conversationHistory: updatedHistory, \n    lastUserMessage: prepareNode.userMessage,\n    lastMessageTimestamp: new Date().toISOString()\n  }\n};"
+      },
+      "id": "cc689070-fcc9-473d-824b-614e878f6872",
+      "name": "Parse AI Response1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1792,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{ $json.phoneNumber.replace(/\\D/g, '') }}",
+        "value": "={{JSON.stringify($json)}}"
+      },
+      "id": "25835b8a-2148-4a66-9a6c-5e0bf1f85a0c",
+      "name": "Save Conversation State1",
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -1344,
+        384
+      ],
+      "credentials": {
+        "redis": {
+          "id": "DEMO_CRED",
+          "name": "DEMO redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": $json.phoneNumber,\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": $json.responseMessage\n  }\n})\n}}",
+        "options": {}
+      },
+      "id": "9c73abfb-0f8c-4bc6-90c5-c01e9ed7816d",
+      "name": "Send WhatsApp Message1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -1120,
+        384
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $node[\"Parse AI Response1\"].json.shouldSendPriceImage }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "7b76c13a-cb8d-4677-87af-d813042f8158",
+      "name": "Should Send Price Image?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $node['Parse AI Response1'].json.phoneNumber }}\",\n  \"type\": \"image\",\n  \"image\": {\n    \"link\": \"{{ $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'https://res.cloudinary.com/djduisleg/image/upload/v1769008672/Pyrenees_Coast_to_Coast_Prices_2026_gn6qwz.jpg' : 'https://res.cloudinary.com/djduisleg/image/upload/v1768930664/Moroccan_Odyssey_Tour_Prices_2026_1_u5p8ar.jpg' }}\",\n    \"caption\": \"{{ $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'DemoTravel Pyrenees - 2026 Pricing' : 'DemoTravel Moroccan Odyssey - 2026 Pricing' }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "95380f21-62f9-47fb-8077-ec626e0f2f45",
+      "name": "Send Price Image1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $node[\"Parse AI Response1\"].json.shouldNotifySales }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "0193b0e0-52fb-4dd3-b8ee-b95f9dcf26ac",
+      "name": "Is Hot Lead?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $node[\"Parse AI Response1\"].json.dealId }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "stage": "1277455275"
+        }
+      },
+      "id": "596bac5c-e489-4eea-87ae-f27dd52ee8a7",
+      "name": "Update Deal to Hot Lead1",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        848
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\": \"success\", \"message\": \"Message processed\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b228556d-77b1-435a-b963-b8c919f7f9ac",
+      "name": "Webhook Response1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        224,
+        672
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "8d3d682b-0e3a-4215-8e29-2b01ad9f70c8",
+      "name": "Master Schedule Trigger1",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -4928,
+        2176
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "search",
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "email|string",
+                    "value": "={{ $json.body.payload.email }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "properties": [
+            "firstname",
+            "lastname",
+            "email",
+            "hs_object_id",
+            "phone"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -1568,
+        1232
+      ],
+      "id": "e0e93780-4bda-4980-90f1-203578c208c6",
+      "name": "Search HubSpot Contact (Calendly)",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calendly-booking",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1792,
+        1232
+      ],
+      "id": "644ac3ae-03ba-4369-a2b3-cdba9deb475d",
+      "name": "Webhook",
+      "webhookId": "demo-webhook-redacted"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "search",
+        "limit": 1,
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "dealname",
+                    "operator": "CONTAINS_TOKEN",
+                    "value": "={{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.firstname }} {{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.lastname }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -1344,
+        1232
+      ],
+      "id": "134d30f9-2a53-4c86-ad97-1ec9b4011377",
+      "name": "Get Contact Deals",
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "stage": "presentationscheduled"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -896,
+        1040
+      ],
+      "id": "48e8f13e-dbab-43ae-85e8-7104d902b696",
+      "name": "Mark Discovery Call Completed",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{ $node[\"Clean Phone for Redis\"].json.phoneNumber }}",
+        "value": "={{JSON.stringify({\n  \"email\": $node[\"Search HubSpot Contact (Calendly)\"].json.properties.email,\n  \"userName\": $node[\"Search HubSpot Contact (Calendly)\"].json.properties.firstname,\n  \"currentState\": \"CALL_SCHEDULED\",\n  \"skip_automation\": true,\n  \"lastMessageTimestamp\": new Date().toISOString()\n})}}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        1232
+      ],
+      "id": "a0594300-70ba-4742-b749-79df391df4a6",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "DEMO_CRED",
+          "name": "DEMO redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "DemoOps.riera@Demo Travel Co.com",
+        "subject": "={{ $node[\"Parse AI Response1\"].json.failCount >= 5 ? \"⚠️ AI FAILURE ALERT: \" : \"🚩 READY FOR HUMAN: \" }}{{ $node[\"Parse AI Response1\"].json.userName }} for {{ $node[\"Parse AI Response1\"].json.tourName }}",
+        "message": "=<p>Hi DemoOps,</p>\n\n{{ $node[\"Parse AI Response1\"].json.failCount >= 5 ? \n`<p>The AI has <strong>FAILED</strong> to answer this lead after 5 attempts. A redirection message to +31600000000 has been sent.</p>` : \n`<p>We have a <strong>Hot Lead</strong> ready for handover!</p>` \n}}\n\n<div style=\"background-color: #f0f7ff; padding: 15px; border-left: 4px solid #007bff; margin: 20px 0; border-radius: 4px; font-family: Arial, sans-serif;\">\n  <strong style=\"color: #0056b3;\">Latest Message from {{ $node[\"Parse AI Response1\"].json.userName }}:</strong><br>\n  <i style=\"color: #333; display: block; margin-top: 5px;\">\"{{ $node[\"Parse AI Response1\"].json.lastUserMessage }}\"</i>\n</div>\n\n<hr style=\"border: none; border-top: 1px solid #eee;\">\n\n<h3>Lead Details:</h3>\n<ul style=\"line-height: 1.6;\">\n  <li><strong>Name:</strong> {{ $node[\"Parse AI Response1\"].json.userName }}</li>\n  <li><strong>Phone:</strong> {{ $node[\"Parse AI Response1\"].json.phoneNumber }}</li>\n  <li><strong>Fail Count:</strong> {{ $node[\"Parse AI Response1\"].json.failCount }}/5</li>\n</ul>\n\n<h3>AI Summary:</h3>\n<p style=\"color: #555;\">\n{{ $node[\"Parse AI Response1\"].json.failCount >= 5 ? \n\"The AI reached its complexity limit regarding technical details. Handoff triggered to prevent misinformation.\" : \n\"The lead has shown high intent (specific interest/confirmation) and is ready for the final booking steps.\" \n}}\n</p>\n\n<p style=\"margin-top: 25px;\">\n  <a href=\"https://app.hubspot.com/contacts/49184576/record/0-3/{{ $node[\"Parse AI Response1\"].json.dealId }}\" \n     style=\"display: inline-block; background-color: #ff7a59; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; font-family: Helvetica, sans-serif;\">\n     👉 View Deal in HubSpot\n  </a>\n</p>\n\n<hr style=\"border: none; border-top: 1px solid #eee; margin-top: 30px;\">\n<p><small style=\"color: #888;\"><em>This is an automated briefing for DemoOps | Demo Travel Co (Audit Date: {{ $now.format('dd MMM yyyy') }})</em></small></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        848
+      ],
+      "id": "cdb9946d-2f01-47ac-9bac-113c22275ae9",
+      "name": "Send a message",
+      "webhookId": "demo-webhook-redacted",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DEMO_CRED",
+          "name": "DEMO gmailOAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node[\"Search HubSpot Contact1\"]?.json?.properties?.email || $node[\"Create HubSpot Contact1\"]?.json?.properties?.email?.value }}",
+        "subject": "=You’re in - we’ve received your {{ ( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/pyren|pirin|coast|trans/) ? \"Pyrenees Coast to Coast\" : (( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/moroc|marruec|odyssey|marroc/) ? \"Moroccan Odyssey\" : \"Motorcycle Tour\") ) ) }} request 🏍️",
+        "message": "=Hi {{ ( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name) || \"there\" ).split(' ')[0] }},<br><br>\n\nThanks for reaching out about our {{ ( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/pyren|pirin|coast|trans/) ? \"Pyrenees Coast to Coast\" : (( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/moroc|marruec|odyssey|marroc/) ? \"Moroccan Odyssey\" : \"Motorcycle Tour\") ) ) }} - we’ve received your request and you’re all set 👍<br><br>\n\nI’ll be personally reviewing your inquiry and preparing the relevant tour details for you.<br>\nIn the meantime, if you have any quick questions, WhatsApp is usually the fastest way to reach us. This email channel will be used for any formal information or documents we send your way.<br><br>\n\nA bit about us: Demo Travel Co was born in Barcelona, Spain, and we design and operate unique motorcycle journeys across Europe and Morocco - and increasingly around the world. We ride a dedicated fleet of BMW GS models, with carefully crafted routes and a strong focus on safety, riding enjoyment, and real local experiences.<br><br>\n\nYou’ll hear from us very shortly with more concrete details.<br><br>\n\nSpeak soon,<br><br>\n\n<b>Operations Lead</b><br>\nFounder & CEO<br>\nMobile: +34 611 70 06 35<br>\nEmail: DemoOps.riera@Demo Travel Co.com<br>\nWeb: <a href=\"https://www.Demo Travel Co.com\">www.Demo Travel Co.com</a>\n<br><br>\n\n<div style=\"font-size: 10px; color: #333333; font-family: Arial, Helvetica, sans-serif; line-height: 1.2;\">\nIn accordance with articles 13 and 14 of REGULATION (EU) 2016/679, in relation to the processing of your personal data, we inform you of the following: Responsible for the company: DemoTravel DRIVING TOURS S.L. Postal address: P.I. La Ferreria, C/ de l'Electrònica, 15, 08110 Montcada i Reixac, (Barcelona) Telephone: 933 68 30 51. Email: info@Demo Travel Co.com. On behalf of the company, we process the information you provide us with in order to provide the requested service and / or product, as well as billing for it. The data provided will be kept as long as the relationship with DemoTravel DRIVING TOURS S.L or during the years necessary to comply with legal obligations. You can exercise the rights of access, rectification, deletion and opposition, limit the processing of your data or directly oppose the treatment, or exercise the right to their portability. All this, in writing accompanied by a copy of the official document that identifies it, addressed to the person in charge of the treatment. In case of disagreement with the treatment, you also have the right to file a claim with the Control Authority (AEPD).<br><br>\nThis e-mail and any files transmitted with it are confidential and intended solely for the use of the individual or entity to whom they are addressed. Please notify the sender immediately by e-mail if you have received this e-mail by mistake and delete this e-mail from your system. If you are not the intended recipient you are notified that disclosing, copying, distributing or taking any action in reliance on the contents of this information is strictly prohibited.\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -2688,
+        272
+      ],
+      "id": "360d6b20-ebb5-49f0-acb7-ca290472d567",
+      "name": "Send Welcome Email (Email 1)",
+      "webhookId": "demo-webhook-redacted",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DEMO_CRED",
+          "name": "DEMO gmailOAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "DemoOps.riera@Demo Travel Co.com",
+        "subject": "=📅 Call Scheduled: {{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.firstname }} {{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.lastname }}",
+        "message": "=Hi DemoOps,<br><br>\nA new discovery call has been booked via Calendly. <br><br>\n<b>Lead Details:</b><br>\nName: {{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.firstname }} {{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.lastname }}<br>\nEmail: {{ $node[\"Search HubSpot Contact (Calendly)\"].json.properties.email }}<br><br>\nThe HubSpot Deal has been updated to <b>Stage 4 (DISCOVERY CALL COMPLETED)</b> and all WhatsApp/Email automation has been stopped for this lead.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1232
+      ],
+      "id": "a70c32ae-09ab-4f59-b61b-d9657f76c965",
+      "name": "Internal Notification (Calendly Booked)",
+      "webhookId": "demo-webhook-redacted",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DEMO_CRED",
+          "name": "DEMO gmailOAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let dealId, contactId;\n\n// We use try-catch blocks to prevent n8n from stopping the flow \n// when it looks for a node that didn't run in this specific path.\n\ntry {\n  // Scenario 2 Path: Existing Lead\n  dealId = $node[\"Create Repeat Lead Deal1\"].json.dealId;\n  contactId = $node[\"Update HubSpot Contact1\"].json.vid;\n} catch (e) {\n  try {\n    // Scenario 1 Path: New Lead\n    dealId = $node[\"Create HubSpot Deal1\"].json.dealId;\n    contactId = $node[\"Create HubSpot Contact1\"].json.vid;\n  } catch (err) {\n    // Safety Fallback\n    dealId = null;\n    contactId = null;\n  }\n}\n\nreturn {\n  dealId: dealId,\n  contactId: contactId,\n  emailSent: true\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2464,
+        320
+      ],
+      "id": "f52362de-a443-4c02-b509-640e29d53078",
+      "name": "Preserve Lead Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4f793c5d-219b-4ab6-ad69-a9ef1bc5e416",
+              "leftValue": "={{ $node[\"Search HubSpot Contact1\"]?.json?.properties?.email?.value || $node[\"Create HubSpot Contact1\"]?.json?.properties?.email?.value || $node[\"Update HubSpot Contact1\"]?.json?.properties?.email?.value || (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/) || [])[0] || \"no-email-DemoTravel.com\" }}",
+              "rightValue": "no-email-DemoTravel.com",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "9033f828-a7d3-480a-a48c-c8c845cd5966",
+              "leftValue": "={{ $node[\"Search HubSpot Contact1\"]?.json?.properties?.email?.value || $node[\"Create HubSpot Contact1\"]?.json?.properties?.email?.value || $node[\"Update HubSpot Contact1\"]?.json?.properties?.email?.value || (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/) || [])[0] || \"no-email-DemoTravel.com\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2912,
+        320
+      ],
+      "id": "9c2de781-0539-4959-9a91-6ac7ce5975c1",
+      "name": "Email Exists?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d95f737b-fdbb-4522-93aa-40489c3de9a7",
+              "leftValue": "={{ $node[\"Get Conversation State1\"].json.state ? JSON.parse($node[\"Get Conversation State1\"].json.state).isHotLead : false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -672,
+        848
+      ],
+      "id": "c0b92fe7-6890-4d4e-8a96-28545452758e",
+      "name": "Already Notified?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fdcf9703-7996-4b57-8186-2c018946568c",
+              "leftValue": "={{ $node[\"Get Contact Deals\"].json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1120,
+        1232
+      ],
+      "id": "9ac7efc4-6091-440e-b1a1-a87202dcfec7",
+      "name": "Deal Found?",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "stage": "1277455275",
+        "additionalFields": {
+          "associatedVids": "={{ $node[\"Search HubSpot Contact (Calendly)\"].json.id }}",
+          "dealName": "={{ $node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || \"New Lead\" }} - {{ ( ($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/pyren|pirin|coast|trans/) ? \"Pyrenees Coast to Coast\" : (($node[\"WhatsApp Webhook\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || $node[\"WhatsApp Webhook1\"]?.json?.body?.entry?.[0]?.changes?.[0]?.value?.messages?.[0]?.text?.body || \"\").toLowerCase().match(/moroc|marruec|odyssey|marroc/) ? \"Moroccan Odyssey\" : \"Motorcycle Tour\") ) }}"
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -896,
+        1232
+      ],
+      "id": "c36e5cbe-eb15-4eb5-859e-de99ad414403",
+      "name": "Create a deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "email": "={{ $node[\"Webhook\"].json.body.payload.email }}",
+        "additionalFields": {
+          "phoneNumber": "={{ $node[\"Webhook\"].json.body.payload.text_reminder_number }}"
+        },
+        "options": {
+          "resolveData": false
+        }
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -672,
+        1232
+      ],
+      "id": "4d005e61-2fd1-44be-b149-79c254d0e0e9",
+      "name": "Update Phone in CRM",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all raw items from the Redis Scan\nconst allItems = $input.all();\n\n// 2. Create an array to hold every conversation\nconst results = [];\n\n// 3. Loop through every Redis key found to build the list\nfor (const item of allItems) {\n  const redisData = item.json;\n  const keys = Object.keys(redisData);\n  \n  for (const key of keys) {\n    const rawValue = redisData[key];\n    try {\n      // Parse the JSON string stored in Redis\n      const parsed = JSON.parse(rawValue);\n      // Pushing to results creates an ARRAY. n8n will run the next nodes for EACH item in this array.\n      results.push({ json: parsed });\n    } catch (e) {\n      // Ignore invalid data/corrupt keys\n    }\n  }\n}\n\n// 4. Return ALL conversations (n8n handles the looping automatically from here)\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4480,
+        2176
+      ],
+      "id": "97e4e11b-54ef-4c1f-9bf1-fa7630f6483d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d95465a4-2858-428f-a060-7a1c8486eaab",
+              "leftValue": "={{ $json.query[\"hub.verify_token\"] }}",
+              "rightValue": "DemoTravel_SECRET_2026",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -4704,
+        192
+      ],
+      "id": "d1597e5f-15d3-4328-a2c5-aaa75a8ffb8f",
+      "name": "Is Meta Verification?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.query[\"hub.challenge\"] }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -4480,
+        144
+      ],
+      "id": "25e008c1-2327-49cc-b1c8-706d415792f6",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3a0aeea2-1883-49bc-8640-451d4c84d79a",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -4704,
+        432
+      ],
+      "webhookId": "demo-webhook-redacted"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cd1771a6-ad58-410a-95e3-f20ecb669437",
+              "leftValue": "={{ !!($json.body?.entry?.[0]?.changes?.[0]?.value?.messages) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -4480,
+        384
+      ],
+      "id": "e71379bd-b7de-457d-8c04-cb49fa09806f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b35feeb6-937a-4333-a944-c9e420ae1fc3",
+              "leftValue": "={{ $node[\"Parse AI Response1\"].json.shouldSendTourInfo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -672,
+        464
+      ],
+      "id": "24cda1ce-cf42-4f07-bc94-53dbb16a9c0e",
+      "name": "Should Send Tour Info?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": $node['Parse AI Response1'].json.phoneNumber,\n  \"type\": \"document\",\n  \"document\": {\n    \"link\": $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'https://res.cloudinary.com/djduisleg/image/upload/v1769008178/Pyrenees_Coast_to_Coast_Flyer_DemoTravel_Travel_idafnt.png' : 'https://res.cloudinary.com/djduisleg/image/upload/v1768850719/Moroccan_Odyssey_Tour_Flyer_1_1_-1_mk0b3o.png',\n    \"caption\": $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'Pyrenees Coast to Coast - Full Brochure' : 'Moroccan Odyssey - Full Brochure',\n    \"filename\": $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'Pyrenees_Coast_to_Coast_Brochure.png' : 'Moroccan_Odyssey_Brochure.png'\n  }\n})\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -448,
+        320
+      ],
+      "id": "f5eea9fd-0da3-4b38-847f-e9852c0ac4cd",
+      "name": "Send Brochure",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $node['Parse AI Response1'].json.phoneNumber }}\",\n  \"type\": \"image\",\n  \"image\": {\n    \"link\": \"{{ $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'https://res.cloudinary.com/djduisleg/image/upload/v1769008672/Pyrenees_Coast_to_Coast_Prices_2026_gn6qwz.jpg' : 'https://res.cloudinary.com/djduisleg/image/upload/v1768930664/Moroccan_Odyssey_Tour_Prices_2026_1_u5p8ar.jpg' }}\",\n    \"caption\": \"{{ $node['Parse AI Response1'].json.tourName.includes('Pyrenees') ? 'DemoTravel Pyrenees - 2026 Pricing' : 'DemoTravel Moroccan Odyssey - 2026 Pricing' }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "12193ec1-993f-4aec-9112-9e5572ec320b",
+      "name": "Send Pricing Image (Package)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -224,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v18.0/1011013268751291/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": $node['Parse AI Response1'].json.phoneNumber,\n  \"type\": \"text\",\n  \"text\": {\n    \"body\": $node['Parse AI Response1'].json.tourName.includes('Pyrenees') \n      ? (!$node['Parse AI Response1'].json.bothRequested \n          ? ($node['Parse AI Response1'].json.detectedLanguage === 'ro' ? 'Momentan finalizăm videoclipul oficial pentru turul Pirinei 2026. Rămâi pe aproape! 🎥\\n\\nO întrebare rapidă: Plănuiești să vii singur sau cu pasager?' \n          : ($node['Parse AI Response1'].json.detectedLanguage === 'es' ? 'Estamos finalizando el video oficial para el tour de los Pirineos 2026. ¡Atento! 🎥\\n\\nUna pregunta rápida: ¿Planeas venir solo o con acompañante?' \n          : 'We are currently finalizing the official video for the 2026 Pyrenees tour. Stay tuned! 🎥\\n\\nQuick question: Were you planning on riding solo or with a passenger?')) \n          : ($node['Parse AI Response1'].json.detectedLanguage === 'ro' ? '🎥 Deoarece videoclipul pentru Pirinei nu este gata, iată-l pe cel din Maroc: https://www.youtube.com/watch?v=eskuED_mVr4\\n\\nO întrebare rapidă: Plănuiești să vii singur sau cu pasager?' \n          : ($node['Parse AI Response1'].json.detectedLanguage === 'es' ? '🎥 Como el video de Pirineos aún no está listo, aquí tienes el de Marruecos: https://www.youtube.com/watch?v=eskuED_mVr4\\n\\nUna pregunta rápida: ¿Planeas venir solo o con acompañante?' \n          : '🎥 Since the Pyrenees video isn’t ready yet, here is the Morocco one: https://www.youtube.com/watch?v=eskuED_mVr4\\n\\nQuick question: Were you planning on riding solo or with a passenger?'))) \n      : '🎥 Finally, here is a short video about the tour to give you the full vibe: https://www.youtube.com/watch?v=eskuED_mVr4\\n\\nQuick question: Were you planning on riding solo or with a passenger?'\n  }\n})\n}}",
+        "options": {}
+      },
+      "id": "5c248f4c-b4cc-4630-9136-05a8cbdcfded",
+      "name": "Send YouTube Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        0,
+        320
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{$json.phoneNumber}}",
+        "value": "={{JSON.stringify($json)}}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -3136,
+        1520
+      ],
+      "id": "fce77588-eac8-4942-bd7f-e8071d150d54",
+      "name": "Silence Lead",
+      "credentials": {
+        "redis": {
+          "id": "DEMO_CRED",
+          "name": "DEMO redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bd5ad0dc-010b-4643-bfc6-51e17b0566ce",
+              "leftValue": "={{ $json.email_body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "eaf7ddf1-3f84-4578-bff9-9d4123e07678",
+              "leftValue": "={{ $json.send_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "7cb37b9a-7bf2-4cc1-84e1-7a863fdf710b",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "no-email-DemoTravel.com",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2912,
+        1456
+      ],
+      "id": "bbd09508-0975-4841-8b2d-148c49cdb464",
+      "name": "Should Send Email?"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email || $json.emailAddress }}",
+        "subject": "={{ $json.email_subject }}",
+        "message": "={{ $json.email_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -2688,
+        1616
+      ],
+      "id": "d0e84f11-b2b0-4b68-8337-a6b2c3b9a296",
+      "name": "Send Nurture Email (Gmail)",
+      "webhookId": "demo-webhook-redacted",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DEMO_CRED",
+          "name": "DEMO gmailOAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "get",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.dealId }}",
+          "mode": "id"
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -3808,
+        1520
+      ],
+      "id": "a87a06da-696a-4bc2-b9a4-b0970ced7275",
+      "name": "Get a deal",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the current HubSpot Deal (The input for this specific lead)\nconst hubspotDeal = $input.item.json;\n\n// 2. Get the MATCHING Master Data\n// FIX: Use $(\"...\").item.json to grab the data paired to THIS specific lead\nconst masterData = $(\"Master Follow-up Logic\").item.json;\n\nconst handoffStage = \"1277455275\"; \n// Safety check using optional chaining (?.) so it doesn't crash if properties are missing\nconst isReadyForHuman = hubspotDeal.properties?.dealstage === handoffStage;\n\n// 3. Combine data\nreturn {\n    json: {\n        ...masterData, // Keeps all your logic flags (sent_0h, sent_8h, etc.)\n        phoneNumber: (masterData.phoneNumber || '').replace('+', '').replace(/\\s/g, '').trim(),\n        currentState: isReadyForHuman ? 'human_handoff' : masterData.currentState,\n        silenceRequested: isReadyForHuman,\n        // Ensure timestamp is preserved\n        lastMessageTimestamp: masterData.lastMessageTimestamp \n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3584,
+        1520
+      ],
+      "id": "6718e1d0-e19a-4812-a5b8-0237febbfaa8",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6b083a31-d1b1-4cba-8804-3cab37077ac1",
+              "leftValue": "={{ $json.silenceRequested }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3360,
+        1520
+      ],
+      "id": "5131d240-335f-41f9-a5cf-627e044efab1",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the phone number from the search node (the most reliable source)\nconst rawPhone = $node[\"Search HubSpot Contact (Calendly)\"].json.properties.phone || \"\";\n\n// 2. Remove all non-numeric characters (spaces, +, dashes, leading zeros)\n// This turns \"+40 751-077-838\" or \"0040751077838\" into \"40751077838\"\nlet cleanPhone = rawPhone.replace(/\\D/g, '');\n\n// 3. Remove leading '00' if they still exist\nif (cleanPhone.startsWith('00')) {\n  cleanPhone = cleanPhone.substring(2);\n}\n\nreturn {\n  phoneNumber: cleanPhone\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        1232
+      ],
+      "id": "91c1fe28-cbae-4832-a4d8-ce559ea22e92",
+      "name": "Clean Phone for Redis"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This stops n8n from running the next nodes 3 times if HubSpot found 3 contacts.\nreturn $input.first();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1568,
+        384
+      ],
+      "id": "19506533-1075-478c-95e6-aac9537ad875",
+      "name": "Fix Duplicates (Limit 1)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// FIX: Collect ALL items from the previous loop and only return the first one as a single-item array\nconst allItems = $input.all();\n\n// We only want the very first successful update to trigger a notification\nreturn [ allItems[0] ];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        848
+      ],
+      "id": "0e193bc6-decb-4122-bb0e-c693477b4059",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -4256,
+        2176
+      ],
+      "id": "a9b85bb4-9952-4908-9adf-e30cb19fd304",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format conversation for HubSpot Note\nconst input = $input.item.json;\nconst history = input.conversationHistory || [];\n\nfunction formatDate(isoString) {\n  if (!isoString) return '';\n  const date = new Date(isoString);\n  return date.toLocaleString('en-US', {\n    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'\n  });\n}\n\nlet htmlBody = `<div style=\"font-family: Arial, sans-serif; max-width: 700px;\">`;\nhtmlBody += `<h2 style=\"color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px;\">🤖 AI Conversation Transcript</h2>`;\n\nhtmlBody += `<div style=\"background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin: 20px 0;\">`;\nhtmlBody += `<table style=\"width: 100%; color: white;\">`;\nhtmlBody += `<tr><td><strong>Lead:</strong></td><td>${input.userName || 'Unknown'}</td></tr>`;\nhtmlBody += `<tr><td><strong>Phone:</strong></td><td>${input.phoneNumber}</td></tr>`;\nhtmlBody += `<tr><td><strong>Tour:</strong></td><td>${input.tourName || 'Not specified'}</td></tr>`;\nhtmlBody += `<tr><td><strong>Stage:</strong></td><td><span style=\"background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 15px; font-size: 12px;\">${input.currentState}</span></td></tr>`;\nhtmlBody += `<tr><td><strong>Messages:</strong></td><td>${history.length}</td></tr>`;\nhtmlBody += `</table>`;\nhtmlBody += `</div>`;\n\nhtmlBody += `<div style=\"margin-top: 30px;\">`;\n\nfor (const msg of history) {\n  const isUser = msg.role === 'user';\n  const bgColor = isUser ? '#e3f2fd' : '#f8f9fa';\n  const borderColor = isUser ? '#2196f3' : '#dee2e6';\n  const label = isUser ? '👤 Lead' : '🤖 AI Assistant';\n  const timestamp = formatDate(msg.timestamp);\n\n  htmlBody += `<div style=\"margin: 15px 0; background: ${bgColor}; border-left: 4px solid ${borderColor}; padding: 15px; border-radius: 8px;\">`;\n  htmlBody += `<div style=\"font-size: 12px; color: #666; margin-bottom: 8px;\">`;\n  htmlBody += `<strong style=\"color: ${isUser ? '#2196f3' : '#6c757d'};\">${label}</strong>`;\n  if (timestamp) htmlBody += ` <span style=\"margin-left: 10px;\">${timestamp}</span>`;\n  htmlBody += `</div>`;\n  htmlBody += `<div style=\"color: #333; font-size: 14px; line-height: 1.6; white-space: pre-wrap;\">${(msg.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>')}</div>`;\n  htmlBody += `</div>`;\n}\n\nhtmlBody += `</div></div>`;\n\nreturn {\n  json: {\n    ...input,\n    noteBodyHtml: htmlBody,\n    messageCount: history.length\n  }\n};"
+      },
+      "id": "n0001-format-hubspot-note",
+      "name": "Format Conversation for HubSpot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/engagements/v1/engagements",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\nJSON.stringify({\n  \"engagement\": {\n    \"type\": \"NOTE\",\n    \"timestamp\": Date.now()\n  },\n  \"associations\": {\n    \"dealIds\": [parseInt($json.dealId)]\n  },\n  \"metadata\": {\n    \"body\": $json.noteBodyHtml\n  }\n})\n}}",
+        "options": {}
+      },
+      "id": "n0002-post-conversation",
+      "name": "Post Conversation to HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        0,
+        1040
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/engagements/v1/engagements",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n(() => {\n  const stage = $json.currentState || 'Unknown';\n  const stageColor = stage.includes('HUMAN') ? '#e74c3c' : (stage.includes('ACTIVE') ? '#f39c12' : '#3498db');\n  const bgColor = stage.includes('HUMAN') ? '#ffebee' : (stage.includes('ACTIVE') ? '#fff8e1' : '#e3f2fd');\n  const borderColor = stage.includes('HUMAN') ? '#f44336' : (stage.includes('ACTIVE') ? '#ff9800' : '#2196f3');\n  return JSON.stringify({\n    \"engagement\": { \"type\": \"NOTE\", \"timestamp\": Date.now() },\n    \"associations\": { \"dealIds\": [parseInt($json.dealId)] },\n    \"metadata\": {\n      \"body\": `<div style=\"font-family: Arial, sans-serif;\"><h3 style=\"color: ${stageColor};\">🔔 Stage Update: ${stage}</h3><div style=\"background: ${bgColor}; border-left: 4px solid ${borderColor}; padding: 15px; border-radius: 4px;\"><strong>Lead ${$json.userName}</strong> has moved to <strong>${stage}</strong> stage.<br><br><strong>Time:</strong> ${new Date().toLocaleString()}<br><strong>Phone:</strong> ${$json.phoneNumber}<br><strong>Tour:</strong> ${$json.tourName || 'Not specified'}<br><strong>Messages:</strong> ${$json.messageCount || 0}</div><p style=\"margin-top: 15px;\"><a href=\"https://app.hubspot.com/contacts/49184576/record/0-3/${$json.dealId}\" style=\"background: #ff7a59; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;\">👉 View Deal in HubSpot</a></p></div>`\n    }\n  });\n})()\n}}",
+        "options": {}
+      },
+      "id": "n0003-post-stage-notification",
+      "name": "Post Stage Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        1040
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DEMO_CRED",
+          "name": "DEMO httpHeaderAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Check if conversation should move to CONVERSATION ACTIVE WITH BOT\nconst input = $input.item.json;\nconst currentState = input.currentState;\nconst history = input.conversationHistory || [];\n\nconst userMessages = history.filter(m => m.role === 'user').length;\nconst aiMessages = history.filter(m => m.role === 'assistant').length;\n\nconst advancedStages = [\n  'CALL_SCHEDULED',\n  'CALL_CONFIRMED',\n  'READY_FOR_HUMAN',\n  'HOT_LEAD',\n  'human_handoff',\n  'DISCOVERY_CALL_COMPLETED',\n  'CONTACTED',\n  'CONVERSATION_ACTIVE_WITH_BOT'\n];\n\nconst alreadyMoved = input.hasBeenMovedToConversationActive === true;\n\nconst shouldMoveToConversationActive =\n  !alreadyMoved &&\n  userMessages >= 3 &&\n  aiMessages >= 2 &&\n  !advancedStages.includes(currentState);\n\nreturn {\n  json: {\n    ...input,\n    shouldMoveToConversationActive,\n    userMessageCount: userMessages,\n    aiMessageCount: aiMessages\n  }\n};"
+      },
+      "id": "n0004-check-conv-active",
+      "name": "Check Conversation Active Trigger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1568,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5d59a8c3-8b03-4e9a-9d10-9b6f17e8b5a1",
+              "leftValue": "={{ $json.shouldMoveToConversationActive }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n0005-if-conv-active",
+      "name": "Should Move to Conversation Active?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1344,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "deal",
+        "operation": "update",
+        "dealId": {
+          "__rl": true,
+          "value": "={{ $json.dealId }}",
+          "mode": "id"
+        },
+        "updateFields": {
+          "stage": "conversation_active_with_bot"
+        }
+      },
+      "id": "n0006-move-conv-active",
+      "name": "Move to Conversation Active",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -1120,
+        608
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "DEMO_CRED",
+          "name": "DEMO hubspotAppToken"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "DemoOps.riera@Demo Travel Co.com",
+        "subject": "=🤖 CONVERSATION ACTIVE: {{ $json.userName }} ({{ $json.tourName || 'Tour not specified' }})",
+        "message": "=<div style=\"font-family: Arial, sans-serif;\"><h2 style=\"color: #f39c12;\">🤖 New Active Conversation</h2><div style=\"background: #fff8e1; border-left: 4px solid #ff9800; padding: 20px; border-radius: 8px;\"><h3 style=\"margin-top: 0;\">Lead Details</h3><table style=\"width: 100%; line-height: 2;\"><tr><td><strong>Name:</strong></td><td>{{ $json.userName }}</td></tr><tr><td><strong>Phone:</strong></td><td>{{ $json.phoneNumber }}</td></tr><tr><td><strong>Email:</strong></td><td>{{ $json.email || 'Not provided' }}</td></tr><tr><td><strong>Tour:</strong></td><td>{{ $json.tourName || 'Not specified' }}</td></tr><tr><td><strong>Stage:</strong></td><td><span style=\"background: #ff9800; color: white; padding: 4px 12px; border-radius: 15px; font-size: 12px;\">CONVERSATION ACTIVE WITH BOT</span></td></tr><tr><td><strong>Messages:</strong></td><td>{{ $json.userMessageCount }} from lead, {{ $json.aiMessageCount }} from AI</td></tr></table></div><p style=\"margin-top: 25px;\"><a href=\"https://app.hubspot.com/contacts/49184576/record/0-3/{{ $json.dealId }}\" style=\"background: #ff7a59; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;\">👉 View Deal in HubSpot</a></p></div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "n0007-notify-DemoOps-active",
+      "name": "Notify DemoOps - Conversation Active",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        1040
+      ],
+      "webhookId": "demo-webhook-redacted",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DEMO_CRED",
+          "name": "DEMO gmailOAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Scan All Conversations": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Master Follow-up Logic": {
+      "main": [
+        [
+          {
+            "node": "Get a deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Process?": {
+      "main": [
+        [
+          {
+            "node": "Time to Send Message?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Should Send Email?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save 24h Compliance Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save 24h Compliance Status": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Time to Send Message?": {
+      "main": [
+        [
+          {
+            "node": "Is Template Message?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Template Message?": {
+      "main": [
+        [
+          {
+            "node": "Send Template Follow-up (24h+)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Text Follow-up (8-12h)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Text Follow-up (8-12h)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Template Follow-up (24h+)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Is Meta Verification?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Conversation State1": {
+      "main": [
+        [
+          {
+            "node": "Is New Lead?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is New Lead?1": {
+      "main": [
+        [
+          {
+            "node": "Search HubSpot Contact1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare AI Context1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search HubSpot Contact1": {
+      "main": [
+        [
+          {
+            "node": "Contact Exists?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Exists?1": {
+      "main": [
+        [
+          {
+            "node": "Update HubSpot Contact1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create HubSpot Contact1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create HubSpot Contact1": {
+      "main": [
+        [
+          {
+            "node": "Create HubSpot Deal1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update HubSpot Contact1": {
+      "main": [
+        [
+          {
+            "node": "Create Repeat Lead Deal1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create HubSpot Deal1": {
+      "main": [
+        [
+          {
+            "node": "Email Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Repeat Lead Deal1": {
+      "main": [
+        [
+          {
+            "node": "Email Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Context1": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Generate Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Generate Response1": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response1": {
+      "main": [
+        [
+          {
+            "node": "Fix Duplicates (Limit 1)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Conversation Active Trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Conversation State1": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp Message1": {
+      "main": [
+        [
+          {
+            "node": "Is Hot Lead?1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Should Send Tour Info?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Should Send Price Image?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Send Price Image?1": {
+      "main": [
+        [
+          {
+            "node": "Send Price Image1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Price Image1": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Hot Lead?1": {
+      "main": [
+        [
+          {
+            "node": "Already Notified?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Deal to Hot Lead1": {
+      "main": [
+        [
+          {
+            "node": "Format Conversation for HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Conversation for HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Post Conversation to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Conversation to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Post Stage Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Stage Notification": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Conversation Active Trigger": {
+      "main": [
+        [
+          {
+            "node": "Should Move to Conversation Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Move to Conversation Active?": {
+      "main": [
+        [
+          {
+            "node": "Move to Conversation Active",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Move to Conversation Active": {
+      "main": [
+        [
+          {
+            "node": "Format Conversation for HubSpot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify DemoOps - Conversation Active",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search HubSpot Contact (Calendly)": {
+      "main": [
+        [
+          {
+            "node": "Get Contact Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Search HubSpot Contact (Calendly)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Contact Deals": {
+      "main": [
+        [
+          {
+            "node": "Deal Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Discovery Call Completed": {
+      "main": [
+        [
+          {
+            "node": "Update Phone in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Internal Notification (Calendly Booked)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Welcome Email (Email 1)": {
+      "main": [
+        [
+          {
+            "node": "Preserve Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Internal Notification (Calendly Booked)": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preserve Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Context1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Exists?": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome Email (Email 1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preserve Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Notified?": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Deal to Hot Lead1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Found?": {
+      "main": [
+        [
+          {
+            "node": "Mark Discovery Call Completed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a deal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a deal": {
+      "main": [
+        [
+          {
+            "node": "Update Phone in CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Phone in CRM": {
+      "main": [
+        [
+          {
+            "node": "Clean Phone for Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Meta Verification?": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Conversation State1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Send Tour Info?": {
+      "main": [
+        [
+          {
+            "node": "Send Brochure",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Brochure": {
+      "main": [
+        [
+          {
+            "node": "Send Pricing Image (Package)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Pricing Image (Package)": {
+      "main": [
+        [
+          {
+            "node": "Send YouTube Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send YouTube Link": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Silence Lead": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should Send Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Nurture Email (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Nurture Email (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a deal": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Silence Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Should Process?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Phone for Redis": {
+      "main": [
+        [
+          {
+            "node": "Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix Duplicates (Limit 1)": {
+      "main": [
+        [
+          {
+            "node": "Save Conversation State1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Master Follow-up Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "83d496cfd23fe1b48bf202b5475005da95f91a41a1d19f75f11a547b9dbd4253"
+  },
+  "name": "DEMO - 68-Node Multi-Channel Lead Recovery & CRM Sync"
+}

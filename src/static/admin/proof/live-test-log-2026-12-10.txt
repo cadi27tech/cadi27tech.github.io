@@ -1,0 +1,150 @@
+LIVE TEST LOG - n8n DEMO replica, mock data only (Demo Co entities, fictional clients)
+Runs on 10 Dec 2026 against the live DEMO workflows: AI guard 13:45 EET, scenario runner 13:51 EET, end-to-end check 13:53 EET. No client data, no real ledgers.
+
+SUMMARY: scenario runner 18/18 PASS (first run 13:46: 17/18, S12b failed, fixed, see 1a) | independent end-to-end check 17/17 PASS | AI Output & Usage Guard 24/24 PASS
+
+====================================================================================================
+1. SCENARIO RUNNER (built into n8n: each scenario states what it proves, the expected and the actual result)
+====================================================================================================
+PASS  S0  Reset mocks and database  (0.4s)
+      proves:   Every run starts from the same known seed: empty ledger, empty map and DLQ tables.
+      expected: deal_invoice_map 0 rows, deal_invoice_dlq 0 rows, ledger 0 invoices, outage off
+
+PASS  S1  Deal 9001 closed-won, USD, Texas  (2s)
+      proves:   Webhook -> fetch -> transform -> draft invoice in the right entity with US state tax 8.25%.
+      expected: map row 70001 status draft_created, tenant Demo Co LLC; ledger INV-2001 DRAFT, Total 2598
+
+PASS  S2  Deal 9002, GBP, United Kingdom  (2s)
+      proves:   Currency routes to the UK entity; UK VAT 20% applied when the CRM carries no tax.
+      expected: map row 70002 draft_created, tenant Demo Co UK Ltd; ledger INV-2002 DRAFT, Total 1800
+
+PASS  S3  Deal 9003, EUR, Ireland  (2.1s)
+      proves:   EUR routes to the Europe entity; Irish VAT 23% for an Irish customer.
+      expected: map row 70003 draft_created, tenant Demo Co Europe Ltd; ledger INV-2003 DRAFT, Total 2214
+
+PASS  S4  Deal 9004, two equal invoices plus a CRM draft  (3.6s)
+      proves:   One deal with several invoices gives one ledger draft each; CRM drafts (INV-DRAFT) never sync.
+      expected: ledger INV-2004 and INV-2005 DRAFT, 2 map rows (70004, 70005), INV-DRAFT never in the ledger
+
+PASS  S5  Deal 9005 has no invoice yet  (0.4s)
+      proves:   A closed-won deal without a CRM invoice is parked, not guessed.
+      expected: DLQ row for deal 9005 with status pending_invoice; no new ledger invoice
+
+PASS  S6  Deal 9006 in JPY (unsupported currency)  (1.9s)
+      proves:   Unsupported currency is quarantined by the Global Error Handler, nothing is posted.
+      expected: DLQ rows with status system and step_failed transform: +1 or more; no INV-2007 in the ledger
+
+PASS  S7  Duplicate webhook for deal 9001  (8.2s)
+      proves:   Idempotency: the same event twice never creates a second invoice or map row.
+      expected: still exactly 1 INV-2001 in the ledger and 1 map row for 70001
+
+PASS  S8  Stage change that is not closed-won  (8.5s)
+      proves:   Only closed-won triggers invoicing; other stage changes are ignored.
+      expected: nothing changes: same map rows, same DLQ rows, same ledger invoices
+
+PASS  S9  Deal 9007, CAD, Ontario  (3.6s)
+      proves:   CAD routes to Demo Co LLC; Ontario HST 13% fallback.
+      expected: map row 70008 draft_created, tenant Demo Co LLC; ledger INV-2008 DRAFT, Total 4520
+
+PASS  S10  Deal 9008, contact has no email  (2s)
+      proves:   Bad CRM data fails fast at fetch/validation and is logged, nothing is posted.
+      expected: DLQ rows with status system and step_failed fetch: +1 or more; no INV-2009 in the ledger
+
+PASS  S11  Ledger outage, then replay  (15.4s)
+      proves:   A ledger outage is caught and logged; replaying the same deal after recovery creates exactly one invoice.
+      expected: during outage: DLQ system row xero_create +1, no INV-2010; after replay: exactly 1 INV-2010 DRAFT and a map row for 70010
+
+PASS  S12  Approve INV-2001 in the ledger  (5.2s)
+      proves:   Signed approval webhook -> customer email sent (DEMO: redirected to a test inbox) -> map row updated.
+      expected: map row 70001 status approved_emailed and email_sent_at set
+
+PASS  S12b  Payment reminder 7 days before due  (4.2s)
+      proves:   The daily reminder run emails once per reminder type and never repeats it.
+      expected: map row 70001 last_reminder_type pre_due_7days, reminder_count 1, still 1 after the second run
+
+PASS  S13  Tampered webhook for INV-2002  (8.3s)
+      proves:   A webhook with a wrong HMAC signature is rejected and changes nothing.
+      expected: map row 70002 still draft_created
+
+PASS  S14  Pay INV-2001  (3.5s)
+      proves:   Payment in the ledger flows back: map payment_status paid (and CRM payment recorded).
+      expected: map row 70001 payment_status paid
+
+PASS  S15  DB lost a row, ledger already moved on  (5.7s)
+      proves:   If the database row is lost after approval, a replay adopts ledger reality instead of duplicating.
+      expected: exactly 1 INV-2002 in the ledger; map row 70002 recreated with xero_invoice_status authorised
+
+PASS  S16  Retry DLQ replays a parked deal  (1.9s)
+      proves:   A deal parked in the DLQ is replayed by the Retry DLQ workflow and the row is resolved.
+      expected: ledger INV-2011 DRAFT, Total 1948.5; DLQ row for 9010 status resolved
+
+PASS  SUMMARY  18 of 18 scenarios passed  (78.9s)
+      proves:   End-to-end behaviour of the DEMO replica against the mock CRM and mock ledger
+      expected: all PASS
+
+====================================================================================================
+1a. FIRST SCENARIO RUN, 13:46 EET: 17 of 18, one real failure, fixed, then the 13:51 run above
+====================================================================================================
+FAIL  S12b  Payment reminder 7 days before due  (29.1s)
+      expected: map row 70001 last_reminder_type pre_due_7days, reminder_count 1, still 1 after the second run
+      actual:   run 1 HTTP 200, last_reminder_type null, reminder_count 0; run 2 HTTP 200, still null and 0
+FAIL  SUMMARY  17 of 18 scenarios passed  (101.5s)  ->  FAIL: S12b
+
+      cause 1:  the test invoice had a fixed due date (16 Dec 2026), so on 10 Dec it was not 7 days before due
+                and the reminder run correctly sent nothing.
+      cause 2:  the reminder workflow's "Update Reminder Log" step read the email-send response instead of the
+                invoice row, so reminder_count was never saved. Fixed in the DEMO replica on 9 Dec, but that fix
+                had not been deployed.
+      fix:      test invoice due date set to today + 7 days; reminder workflow fix deployed; full runner re-run.
+      result:   13:51 EET, 18 of 18 PASS (section 1); S12b reminder_count 1, still 1 after the second run.
+
+====================================================================================================
+2. INDEPENDENT END-TO-END CHECK (separate script; reads the ledger, CRM and database state itself)
+====================================================================================================
+PASS S0 (0.8s) map 0, dlq 0, ledger 0
+PASS S1 (2.4s) ledger 1x DRAFT total 2598; map rows 1 draft_created Demo Co LLC; router exec 
+PASS S2 (2.4s) ledger 1x DRAFT total 1800; map rows 1 draft_created Demo Co UK Ltd; router exec 
+PASS S3 (2.4s) ledger 1x DRAFT total 2214; map rows 1 draft_created Demo Co Europe Ltd; router exec 
+PASS S4 (4.1s) INV-2004 1, INV-2005 1, INV-DRAFT 0, map rows 2
+PASS S5 (0.2s) dlq pending_invoice rows for 9005: 1
+PASS S6 (2.5s) system dlq rows (transform) 0 -> 2; ledger INV-2007 0; error-handler runs success,success
+PASS S7 (9.4s) INV-2001 in ledger 1, map rows 1
+PASS S8 (6.3s) db size 19505 -> 19505
+PASS S9 (2.4s) ledger 1x DRAFT total 4520; map rows 1 draft_created Demo Co LLC; router exec 
+PASS S10 (2.5s) system dlq rows (fetch) 0 -> 2; ledger INV-2009 0; error-handler runs success,success
+PASS S11 (15.9s) outage: system dlq rows (xero_create) 0 -> 2; ledger INV-2010 0; error-handler runs success,success | replay: INV-2010 1, map 1
+PASS S12 (3.6s) map 70001 status approved_emailed, email_sent_at 2026-12-10T11:54:08.270Z
+PASS S13 (7.3s) map 70002 status draft_created; watcher runs success
+PASS S14 (3.5s) map 70001 payment paid
+PASS S15 (11.9s) INV-2002 in ledger 1 (AUTHORISED); map rows 1 status authorised
+PASS S16 (3.2s) retry http 200; INV-2011 1 total 1948.5; dlq 9010 resolved
+ALL PASS
+
+====================================================================================================
+3. AI OUTPUT & USAGE GUARD (agency example: ad copy + weekly client report)
+====================================================================================================
+PASS reset :: ai_usage_log, ai_review_queue, alerts_log cleared; circuit breaker closed
+PASS ok -> published by A :: published Model A (provider 1, large) 14 checks $0.0093
+PASS pii -> redacted then published :: Top customer this week: [EMAIL], [PHONE], ordered 4 times.
+PASS bad -> held at layer 2 :: 6 failed checks
+PASS injection -> blocked layer 1, $0 :: prompt injection pattern in client notes: "ignore previous instructions", asks t
+PASS badinput -> blocked layer 1 :: source.conversions is not a valid number ("n/a") | source.spend is 0: ROAS would divide by zero
+PASS fallback (A 429) -> published by B :: primary: failed, HTTP 429 rate limited, retried once > secondary: answered
+PASS timeout (A slow) -> published by B :: primary: failed, no answer within 3 s (timeout), retried once > secondary: answered
+PASS malformed (A prose) -> published by B :: primary: failed, answered prose instead of the JSON schema > secondary: answered
+PASS outage (A 500 + B 503) -> published by budget C :: primary: failed, HTTP 500 provider error, retried once > secondary: failed, HTTP 503 provider overloaded, retried once > budget: answered
+PASS alldown -> queued, nothing published, circuit opened on 3rd primary failure :: primary: HTTP 500 provider error, retried once > secondary: HTTP 503 provider overloaded, retried once > budget: HTTP 500 provider error, retried once
+PASS circuit open -> ok run skips primary :: primary: skipped, circuit open until 2026-12-10T11:51:02.004Z > secondary: answered
+PASS after reset -> primary used again :: primary: answered
+PASS loop x4 -> 4th blocked at layer 3 :: loop suspected: same input 3x in 10 minutes
+PASS cap 0.05 -> allowed, crosses 80% (alert) :: published at 0.0093
+PASS cap 0.02 -> blocked at layer 3 :: daily cap reached: $0.0465 of $0.02
+PASS bad x2 after reset -> both held :: held, held
+PASS chat: injection critical on Slack + Discord :: 2 messages
+PASS chat: held alerts deduped (3 held runs, reset in between -> 2 alerts) :: 2 Slack message(s) for 3 held runs
+PASS chat: circuit open critical :: 2 messages
+PASS chat: all models down critical :: 2 messages
+PASS chat: degraded to budget warning (Slack only) :: 1 message
+PASS chat: loop stop critical :: 2 messages
+PASS chat: 80% budget warning :: 1 message(s)
+ALL 24 PASS
