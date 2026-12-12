@@ -1,11 +1,14 @@
 // Service worker for the site admin only (scope /admin/). Caches the app shell so the app opens offline; never caches API
 // data here (the API is another origin; the page itself keeps its last loaded data in the 'ac-admin-data' cache for offline
 // reading). The public site has no service worker.
-const CACHE = 'ac-admin-v3';
+const CACHE = 'ac-admin-v4';
 const SHELL = ['/admin/', '/admin/app.css', '/admin/vault.css', '/admin/vault-data.js', '/admin/vault.js', '/admin/app.js', '/admin/config.js', '/admin/manifest.webmanifest', '/admin/icons/icon-192.png',
   '/assets/fonts/instrument-sans.woff2', '/assets/fonts/plex-mono-400.woff2', '/assets/fonts/plex-mono-500.woff2', '/assets/fonts/newsreader.woff2'];
 
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('install', (e) => {
+  const shellRequests = SHELL.map((path) => new Request(path, { cache: 'reload' }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(shellRequests)).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ac-admin-v') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -19,7 +22,19 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   const key = e.request.mode === 'navigate' ? '/admin/' : url.pathname;
-  e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(key, c)); } return r; }).catch(() => caches.match(key)));
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    let response;
+    try {
+      response = await fetch(e.request, { cache: 'no-cache' });
+    } catch (error) {
+      const offline = await cache.match(key);
+      if (offline) return offline;
+      throw error;
+    }
+    if (response.ok) await cache.put(key, response.clone()).catch(() => {});
+    return response;
+  })());
 });
 
 self.addEventListener('push', (e) => {

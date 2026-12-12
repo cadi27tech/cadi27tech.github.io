@@ -1065,6 +1065,16 @@ writeFileSync(join(OUT, '404.html'), notFound);
 writeFileSync(join(OUT, '.nojekyll'), '');
 // Admin PWA (src/static/admin): API address, and the tracker without comments (keeps it under 3 KB gzipped)
 writeFileSync(join(OUT, 'admin', 'config.js'), `window.AC_API = ${JSON.stringify(AC_E || '')};\n`);
+const adminDir = join(OUT, 'admin');
+const adminIndex = join(adminDir, 'index.html');
+const adminHtml = readFileSync(adminIndex, 'utf8').replace(
+  /((?:src|href)="\/admin\/)((?:app|vault|vault-data|config)\.(?:css|js))"/g,
+  (_, path, file) => {
+    const version = createHash('sha256').update(readFileSync(join(adminDir, file))).digest('hex').slice(0, 12);
+    return `${path}${file}?v=${version}"`;
+  }
+);
+writeFileSync(adminIndex, adminHtml);
 writeFileSync(join(OUT, 'assets', 'js', 't.js'), readFileSync(join(SRC, 'assets', 'js', 't.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/^\s+/gm, ''));
 
 // resume.json: the source file plus case studies as projects and EU B2B entity metadata
