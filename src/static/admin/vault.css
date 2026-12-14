@@ -352,24 +352,79 @@ body.client-safe [data-internal-only] { display: none !important; }
 }
 
 .call-thread {
-  background: #04070D; border: 1px solid var(--hair-2); border-radius: 10px; padding: 12px;
-  min-height: 210px; max-height: 340px; overflow-y: auto; display: grid; gap: 10px; align-content: start;
+  background: #04070D; border: 1px solid var(--hair-2); border-radius: 12px; padding: 16px;
+  height: clamp(420px, 58vh, 640px); overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: 12px; align-content: start; scroll-padding-bottom: 16px;
 }
+.call-thread:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.call-empty { margin: auto 0; padding: 48px 16px; text-align: center; color: var(--t3); font-size: 15px; line-height: 1.5; }
 .call-msg {
-  padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.5;
-  display: grid; gap: 4px; max-width: 92%;
+  padding: 12px 16px; border-radius: 12px; font-size: 16px; line-height: 1.55;
+  display: grid; gap: 6px; max-width: min(88%, 68ch); overflow-wrap: anywhere;
 }
+.call-msg .txt { color: var(--t1); }
 .call-msg.agent {
   background: rgba(15, 43, 82, .72); border: 1px solid rgba(156, 195, 255, .28); color: var(--t1); justify-self: start;
 }
 .call-msg.caller {
-  background: rgba(255, 138, 42, .13); border: 1px solid rgba(255, 138, 42, .36); color: var(--t1); justify-self: end;
+  background: rgba(255, 138, 42, .1); border: 1px solid rgba(255, 138, 42, .32); color: var(--t1); justify-self: end;
 }
-.call-msg .who { font: 500 10.5px/1 var(--mono); color: var(--accent); display: flex; justify-content: space-between; gap: 10px; }
+.call-msg.pending { opacity: .72; }
+.call-msg.pending .txt { color: var(--t2); }
+.call-msg .who { font: 500 12px/1.35 var(--mono); color: var(--accent); display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+.call-msg .who .who-tag { font: 400 11.5px/1.35 var(--mono); color: var(--t2); }
 .call-msg.caller .who { color: #FFB370; }
 .ptt-btn.rec {
   background: rgba(240, 118, 122, .24) !important; border-color: var(--bad) !important; color: #FFD2D4 !important;
 }
 .guide-steps {
   margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12.8px; line-height: 1.48; color: var(--t2);
+}
+
+/* Call studio (Lab 01): the transcript is the main surface, the ledger sits beside it */
+.vc-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vc-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.vc-group { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.call-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1180px) { .call-cols { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.vc-call, .vc-ledger { background: rgba(4, 7, 13, .88); }
+.call-composer {
+  display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--hair-2); background: var(--s1);
+}
+.call-composer:focus-within { border-color: var(--accent); }
+.call-composer textarea {
+  width: 100%; min-height: 56px; max-height: 200px; resize: vertical; margin: 0; padding: 4px 4px; border: 0; outline: 0;
+  background: transparent; color: var(--t1); font: 400 16px/1.5 var(--sans);
+}
+.call-composer textarea::placeholder { color: var(--t3); }
+.call-composer-act { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.call-composer-act .v-btn.sig { min-width: 96px; justify-content: center; }
+.vc-ledger .mini-tbl { font-size: 12.5px; }
+
+/* Readable logs: 13px mono, room for a full run before the box scrolls */
+.trace-log { font-size: 13px; line-height: 1.6; max-height: min(560px, 70vh); }
+.mini-tbl { font-size: 12.5px; }
+
+/* Presentation mode: also hides the analytics tabs on phones */
+body.present-mode .tabs a[data-nav="overview"], body.present-mode .tabs a[data-nav="leads"] { display: none; }
+.present-pill[aria-pressed="true"] { background: rgba(156, 195, 255, .12); border-color: rgba(156, 195, 255, .4); color: var(--t1); }
+.present-pill .dot { background: var(--t3); }
+.present-pill[aria-pressed="true"] .dot { background: var(--accent); box-shadow: 0 0 0 3px rgba(156, 195, 255, .18); }
+
+/* Phones: fewer nested gutters so the transcript keeps its width */
+@media (max-width: 599px) {
+  .lab-stage { padding: 12px; }
+  .live-console { padding: 12px; }
+  .lab-panel { padding: 12px; }
+  .call-thread { height: clamp(360px, 60vh, 520px); padding: 12px; }
+  .vc-call { padding: 0; border: 0; background: transparent; }
+  .call-composer-act > .mono { display: none; }
+  .call-composer-act { justify-content: flex-end; }
+  .call-msg { max-width: 94%; padding: 10px 12px; }
+  .tr-row { grid-template-columns: 56px minmax(0, 1fr); }
+  .tr-row > :last-child { grid-column: 1 / -1; }
+  .top-row { flex-wrap: wrap; row-gap: 8px; }
+  .top-row h1 { flex: 1 1 calc(100% - 56px); }
+  .top-row .safe-pill { order: 3; height: 30px; padding: 0 10px; font-size: 11.5px; }
+  .top-row .live { order: 4; }
 }

@@ -193,7 +193,7 @@
         <div class="side-foot"><a href="#settings" data-nav="settings">${icon('settings')}<span>Settings</span></a><button type="button" data-signout>${icon('out')}<span>Sign out</span></button></div>
       </aside>
       <div class="main">
-        <header class="top"><div class="top-row"><a class="back" href="#overview" data-back hidden aria-label="Back">${icon('back')}</a><h1 id="title">Overview</h1><button type="button" class="safe-pill" data-safe-toggle aria-pressed="true" title="Hide internal operator notes during client screen shares"><span class="dot" aria-hidden="true"></span><span data-safe-lbl>Client-safe: ON</span></button><a class="live" href="#overview" aria-label="Visitors on the site now"><span class="lamp"></span><span data-live>-</span></a><a class="bell" href="#alerts" data-bell aria-label="Alerts">${icon('alerts')}<span class="badge-n" data-unread></span></a></div>
+        <header class="top"><div class="top-row"><a class="back" href="#overview" data-back hidden aria-label="Back">${icon('back')}</a><h1 id="title">Overview</h1><button type="button" class="safe-pill" data-safe-toggle aria-pressed="true" title="Hide internal operator notes during client screen shares"><span class="dot" aria-hidden="true"></span><span data-safe-lbl>Client-safe: ON</span></button><button type="button" class="safe-pill present-pill" data-present-toggle aria-pressed="false" title="Presentation mode: hide the analytics sections, alerts and the visitor count for a screen share"><span class="dot" aria-hidden="true"></span><span data-present-lbl>Present</span></button><a class="live" href="#overview" aria-label="Visitors on the site now"><span class="lamp"></span><span data-live>-</span></a><a class="bell" href="#alerts" data-bell aria-label="Alerts">${icon('alerts')}<span class="badge-n" data-unread></span></a></div>
           <div class="seg" role="group" aria-label="Date range" data-range>${[['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['90d', '90 days']].map(([k, l]) => `<button type="button" data-r="${k}" aria-pressed="${state.range === k}">${l}</button>`).join('')}</div>
         </header>
         <p class="offline" data-offline role="status" hidden></p>
@@ -212,6 +212,8 @@
     $('[data-more]').addEventListener('click', moreSheet);
     const sBtn = $('[data-safe-toggle]');
     if (sBtn) sBtn.addEventListener('click', () => { if (w.AC_TOGGLE_CLIENT_SAFE) w.AC_TOGGLE_CLIENT_SAFE(); });
+    const pBtn = $('[data-present-toggle]');
+    if (pBtn) pBtn.addEventListener('click', () => { if (w.AC_TOGGLE_PRESENT) w.AC_TOGGLE_PRESENT(); });
   }
   function moreSheet() {
     $$('.toast').forEach((t) => t.remove());

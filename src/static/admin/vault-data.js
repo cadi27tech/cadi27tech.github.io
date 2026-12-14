@@ -184,8 +184,8 @@ window.AC_VAULT = {
       ],
       shots: [
         { src: '/admin/proof/shots/02-invoice-router-full.png', cap: 'n8n DEMO replica: Multi-entity invoice router with webhook ingress, 02:00 backstop and idempotency gate' },
-        { src: '/admin/proof/shots/19-n8n-create-draft-convergence-canvas.png', cap: '27-node Xero Create Draft worker with pre-write Ledger Lookup & S15 Authorised-reality convergence' },
-        { src: '/admin/proof/shots/18-n8n-approval-watcher-hmac-canvas.png', cap: '36-node Approval Watcher enforcing raw-body HMAC-SHA256 verification (HTTP 401 on tampered signature) before customer email' },
+        { src: '/admin/proof/shots/19-n8n-create-draft-convergence-canvas.png', cap: '24-node Xero Create Draft worker with pre-write Ledger Lookup & S15 Authorised-reality convergence' },
+        { src: '/admin/proof/shots/18-n8n-approval-watcher-hmac-canvas.png', cap: '32-node Approval Watcher enforcing raw-body HMAC-SHA256 verification (HTTP 401 on tampered signature) before customer email' },
         { src: '/admin/proof/shots/03-alerts-slack-discord-demo.png', cap: 'Structured operational alerts raised by the guard and dead-letter handler (fictional Demo Co data)' }
       ],
       downloads: [

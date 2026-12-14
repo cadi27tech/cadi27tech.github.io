@@ -266,8 +266,8 @@
       if (!R || !R.connected) {
         return `<section class="live-console" aria-label="Live n8n connection status">
           <div class="live-console-h">
-            <span class="mono" style="color:var(--accent)">LIVE N8N &amp; PRODUCTION DEMO BRIDGE</span>
-            <span class="mono muted">${R && R.localPreview ? 'Local preview token active - sign in on live adriancapraru.com/admin/ to unlock real n8n executions & canvas links' : 'Connecting to authenticated Worker...'}</span>
+            <span class="mono" style="color:var(--accent)">Live n8n demo bridge</span>
+            <span class="mono muted">${R && R.localPreview ? 'Local preview: sign in on adriancapraru.com/admin/ for live n8n runs and canvas links' : 'Connecting to authenticated Worker...'}</span>
           </div>
         </section>`;
       }
@@ -275,10 +275,10 @@
         <section class="live-console" aria-label="Live n8n and Demo Pre-Flight Bar">
           <div class="live-console-h">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span class="live-pill"><i aria-hidden="true"></i>LIVE N8N CONNECTED · 20 DEMO WORKFLOWS ACTIVE</span>
-              <span class="mono muted">Screen-share safe: opens isolated DEMO canvases directly (never the main workflow list)</span>
+              <span class="live-pill"><i aria-hidden="true"></i>Live n8n connected · 20 demo workflows</span>
+              <span class="mono muted">Links open isolated demo canvases, never the main workflow list</span>
             </div>
-            <button type="button" class="v-btn sig sm" data-reset-all-demos>Reset All 7 Live Demo Stores (Pre-Call Clean Slate)</button>
+            <button type="button" class="v-btn sig sm" data-reset-all-demos>Reset all 7 demo stores</button>
           </div>
           <div class="live-links">
             ${(R.globalLinks || []).map((l) => `
@@ -302,7 +302,7 @@
           toast('Reset failed: ' + e.message);
         } finally {
           btn.disabled = false;
-          btn.textContent = 'Reset All 7 Live Demo Stores (Pre-Call Clean Slate)';
+          btn.textContent = 'Reset all 7 demo stores';
         }
       });
     }
@@ -382,6 +382,20 @@
         const lbl = btn.querySelector('[data-safe-lbl]');
         if (lbl) lbl.textContent = vState.clientSafe ? 'Client-safe: ON' : 'Client-safe: OFF';
       }
+      const pb = document.querySelector('[data-present-toggle]');
+      if (pb) {
+        pb.setAttribute('aria-pressed', String(vState.presentMode));
+        const pl = pb.querySelector('[data-present-lbl]');
+        if (pl) pl.textContent = vState.presentMode ? 'Presenting' : 'Present';
+      }
+    };
+    window.AC_TOGGLE_PRESENT = () => {
+      vState.presentMode = !vState.presentMode;
+      LS.set('ac-present-mode', vState.presentMode ? '1' : '0');
+      syncBodyFlags();
+      toast(vState.presentMode ? 'Presentation mode on: analytics, alerts and visitor count hidden' : 'Presentation mode off');
+      // the Call decks screen carries its own toggle: redraw it so both read the same
+      if (/^#rooms/.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));
     };
     window.AC_TOGGLE_CLIENT_SAFE = () => {
       vState.clientSafe = !vState.clientSafe;
@@ -418,7 +432,7 @@
         <section class="v-hero" aria-label="Engineering Vault summary">
           <div class="v-hero-in">
             <div class="v-kicker">
-              <span class="live-tag"><i aria-hidden="true"></i>SHEET 01 · PRODUCTION ENGINEERING VAULT · ${V.systems.length} AUDITED SYSTEMS</span>
+              <span class="live-tag"><i aria-hidden="true"></i>Sheet 01 · Engineering vault · ${V.systems.length} documented systems</span>
               <span>${esc(V.identity.footprint)}</span>
             </div>
             <h2>Most AI projects in finance and operations die between the demo and the audit. <em>These are the ones running in production.</em></h2>
@@ -427,10 +441,10 @@
               ${V.ledger.map((x) => `<div class="v-stat"><b>${esc(x.fig)}</b><span>${esc(x.label)}</span><small>${esc(x.src)}</small></div>`).join('')}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:4px">
-              <a class="v-btn sig" href="#lab/voice">Start Live Interactive Voice Call &amp; Reservation Demo</a>
-              <a class="v-btn pri" href="#lab">All 6 Live Sandboxes &amp; n8n Runners</a>
-              <a class="v-btn" href="#rooms">Open Call Walkthrough Decks</a>
-              <a class="v-btn" href="#dossier">Full Career, 20 Certs &amp; 10 Press Articles</a>
+              <a class="v-btn sig" href="#lab/voice">Start the voice call demo</a>
+              <a class="v-btn pri" href="#lab">Open the 6 live sandboxes</a>
+              <a class="v-btn" href="#rooms">Call decks</a>
+              <a class="v-btn" href="#dossier">Career, 20 certs and 10 press articles</a>
             </div>
           </div>
         </section>
@@ -479,7 +493,7 @@
                 <button type="button" class="v-btn sm" data-copy-proof="${esc(s.id)}">Copy Proof</button>
               </div>
             </article>
-          `; }).join('') : '<div class="card"><p class="sec">No systems match that filter. Clear the search box to show all 18 systems.</p></div>'}
+          `; }).join('') : `<div class="card"><p class="sec">No systems match that filter. Clear the search box to show all ${V.systems.length} systems.</p></div>`}
         </section>
       `;
 
@@ -513,8 +527,8 @@
         if (!box || !nd) return;
         box.innerHTML = `
           <div class="arch-inspect-h">
-            <span>SELECTED STAGE · ${esc(nd.st)} - ${esc(nd.title)}</span>
-            <span>CLICK ANY STAGE ABOVE TO INSPECT CONTRACT</span>
+            <span>Selected stage · ${esc(nd.st)} - ${esc(nd.title)}</span>
+            <span>Select a stage above to inspect its contract</span>
           </div>
           <p>${esc(nd.detail)}</p>
           <pre>${esc(nd.contract)}</pre>
@@ -526,10 +540,10 @@
 
       el.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <a class="v-btn sm" href="#vault">Back to All 18 Systems</a>
+          <a class="v-btn sm" href="#vault">All ${V.systems.length} systems</a>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${sys.sandbox ? `<a class="v-btn sig sm" href="#lab/${esc(sys.sandbox)}">Launch Matching Live Lab</a>` : ''}
-            <button type="button" class="v-btn sm" data-copy-full>Copy Full Case Brief</button>
+            ${sys.sandbox ? `<a class="v-btn sig sm" href="#lab/${esc(sys.sandbox)}">Open the matching live lab</a>` : ''}
+            <button type="button" class="v-btn sm" data-copy-full>Copy case brief</button>
           </div>
         </div>
 
@@ -547,7 +561,7 @@
             ${sys.metrics.map((m) => `<div class="v-m"><b style="font-size:18px">${esc(m.v)}</b><span>${esc(m.l)}</span></div>`).join('')}
           </div>
 
-          <div class="mono" style="color:var(--accent);margin-bottom:6px">INTERACTIVE 4-STAGE ARCHITECTURE BLUEPRINT (CLICK A STAGE TO INSPECT SCHEMA &amp; CONTRACT)</div>
+          <div class="mono" style="color:var(--accent);margin-bottom:6px">4-stage architecture blueprint · select a stage for its schema and contract</div>
           <div class="arch-flow" role="tablist" aria-label="System architecture stages">
             ${sys.diagram.map((nd, idx) => `
               <button type="button" role="tab" class="arch-node" data-arch-idx="${idx}" aria-selected="${idx === 0}">
@@ -562,7 +576,7 @@
 
         ${sys.shots && sys.shots.length ? `
           <section class="deep-card">
-            <span class="sec-no">01 · N8N WORKFLOW CANVASES &amp; LIVE SYSTEM SCREENSHOTS (CLICK TO ZOOM FULL RESOLUTION)</span>
+            <span class="sec-no">01 · n8n workflow canvases and system screenshots (select to zoom)</span>
             <h3>Visual architecture &amp; execution plates (${sys.shots.length})</h3>
             <div class="media-grid">
               ${sys.shots.map((sh) => `
@@ -579,13 +593,13 @@
 
         <div class="deep-grid two">
           <section class="deep-card">
-            <span class="sec-no">02 · DISCOVERY &amp; WHAT BROKE IN THE REAL WORLD</span>
+            <span class="sec-no">02 · Discovery and what broke in the real world</span>
             <h3>Why standard tools and happy-path demos failed</h3>
             ${sys.discovery.map((p) => `<p>${esc(p)}</p>`).join('')}
           </section>
 
           <section class="deep-card">
-            <span class="sec-no">03 · SAFEGUARDS, INCIDENT LESSONS &amp; PROOF</span>
+            <span class="sec-no">03 · Safeguards, incident lessons and proof</span>
             <h3>Controls an auditor or engineer can verify</h3>
             <ul class="deep-list">
               ${sys.safeguards.map((g) => `<li>${esc(g)}</li>`).join('')}
@@ -602,7 +616,7 @@
         </div>
 
         <section class="deep-card">
-          <span class="sec-no">04 · ARCHITECTURAL THOUGHT PROCESS: DETERMINISTIC CODE VS. AI</span>
+          <span class="sec-no">04 · Architecture reasoning: deterministic code vs AI</span>
           <h3>Where AI is used vs. where deterministic code holds the lock</h3>
           <div class="mini-tbl-wrap">
             <table class="split-tbl">
@@ -616,7 +630,7 @@
 
         ${sys.audio && sys.audio.length ? `
           <section class="deep-card">
-            <span class="sec-no">05 · REAL DUTCH (NL-NL) EU-REGION NEURAL VOICE BENCHMARKS</span>
+            <span class="sec-no">05 · Dutch (nl-NL) EU-region voice benchmarks</span>
             <h3>Listen directly during a call</h3>
             <div class="media-grid">
               ${sys.audio.map((a) => `
@@ -631,7 +645,7 @@
 
         ${sys.video ? `
           <section class="deep-card">
-            <span class="sec-no">05 · ONE-MINUTE PRODUCTION WALKTHROUGH</span>
+            <span class="sec-no">05 · One-minute production walkthrough</span>
             <h3>Recorded system walkthrough</h3>
             <div class="vid-box">
               <video controls preload="metadata" poster="${esc(sys.video.poster)}" src="${esc(sys.video.src)}"></video>
@@ -642,7 +656,7 @@
 
         ${sys.qa && sys.qa.length ? `
           <section class="deep-card">
-            <span class="sec-no">06 · EXECUTIVE &amp; TECHNICAL CALL Q&amp;A</span>
+            <span class="sec-no">06 · Executive and technical Q&amp;A</span>
             <h3>Direct answers to common technical probes</h3>
             <div class="deep-grid two">
               ${sys.qa.map(([q, a]) => `<div class="lab-panel"><h4>${esc(q)}</h4><p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--t2)">${esc(a)}</p></div>`).join('')}
@@ -669,12 +683,12 @@
 
     /* ==================== VIEW 2: LIVE CONTROL LAB (6 REAL SANDBOXES + LIVE N8N) (#lab & #lab/<id>) ==================== */
     const LABS = [
-      ['voice', 'LAB 01 · LIVE VOICE CALL & CALENDAR', 'Interactive NL/EN Call -> Live n8n Booking'],
-      ['invoicing', 'LAB 02 · MULTI-ENTITY & DLQ', 'HubSpot-to-Xero Live n8n & 19-Check Engine'],
-      ['guard', 'LAB 03 · DETERMINISTIC AI GUARD', 'Live 53-Node n8n & 14-Check Breaker'],
-      ['rls', 'LAB 04 · POSTGRES RLS PROVER', '5/5 Multi-Tenant Mutation Suite'],
-      ['recovery', 'LAB 05 · 68-NODE RECOVERY', 'Live 24h Window Gate & 68-Node Canvas'],
-      ['rag', 'LAB 06 · PRIVATE RAG FIREWALL', '12K-Doc ACL & Citation Verifier'],
+      ['voice', 'Lab 01 · Voice call and calendar', 'Dutch or English call to n8n booking'],
+      ['invoicing', 'Lab 02 · Multi-entity and DLQ', 'HubSpot to Xero, 19-check engine'],
+      ['guard', 'Lab 03 · Deterministic AI guard', '48-node n8n guard, 14 checks'],
+      ['rls', 'Lab 04 · Postgres RLS prover', '5/5 multi-tenant mutation tests'],
+      ['recovery', 'Lab 05 · 68-node recovery', '24h window gate and 68-node canvas'],
+      ['rag', 'Lab 06 · Private RAG firewall', '12K-doc ACL and citation verifier'],
     ];
 
     VIEWS.lab = async (el, subLab) => {
@@ -687,8 +701,8 @@
         <section class="v-hero" style="padding:20px 24px">
           <div class="v-hero-in" style="gap:10px">
             <div class="v-kicker">
-              <span class="live-tag"><i aria-hidden="true"></i>LIVE INTERACTIVE CALL STUDIO &amp; N8N EXECUTION LAB</span>
-              <span>CONNECTED TO LIVE N8N WORKFLOWS + IN-BROWSER FAULT INJECTION</span>
+              <span class="live-tag"><i aria-hidden="true"></i>Sheet 04 · Live control lab · 6 sandboxes</span>
+              <span>Live n8n demo workflows + in-browser fault injection</span>
             </div>
             <h2 style="font-size:clamp(22px,2.4vw,30px)">Trigger a real command here, watch it execute on n8n, <em>and inspect the live trace &amp; reservation together</em>.</h2>
           </div>
@@ -731,17 +745,17 @@
       const sysLinks = (isLive && vState.liveReg.systems && vState.liveReg.systems['eu-voice-lead-recovery'] && vState.liveReg.systems['eu-voice-lead-recovery'].links) || [];
 
       const SCRIPTS_NL = [
-        { label: '1. Ask FAQ (Amstelveen & Fees)', text: 'Werken jullie ook in Amstelveen en kost een waardebepaling geld?', force503: false },
-        { label: '2. Request Thursday at “half vier” (15:30)', text: 'Ik ben Jan van Dijk, postcode 1017 AB, graag donderdag om half vier voor een waardebepaling.', force503: false },
-        { label: '3. Request Friday at “half negen” (08:30)', text: 'Mijn naam is Sophie de Vries, postcode 1071 XX, vrijdag om half negen in de ochtend voor een bezichtiging.', force503: false },
-        { label: '4. Request the seeded Thursday 15:30 slot', text: 'Mijn naam is Jan van Dijk. Ik wil graag donderdag om 15:30 een waardebepaling op postcode 1012 AB.', force503: false },
-        { label: '5. Test Calendar 503 Outage (0 False Confirms!)', text: 'Ik ben Pieter Bakker, postcode 1072 BC, graag dinsdag om half drie voor een waardebepaling.', force503: true },
+        { label: '1. FAQ: Amstelveen and fees', text: 'Werken jullie ook in Amstelveen en kost een waardebepaling geld?', force503: false },
+        { label: '2. Thursday “half vier” (15:30)', text: 'Ik ben Jan van Dijk, postcode 1017 AB, graag donderdag om half vier voor een waardebepaling.', force503: false },
+        { label: '3. Friday “half negen” (08:30)', text: 'Mijn naam is Sophie de Vries, postcode 1071 XX, vrijdag om half negen in de ochtend voor een bezichtiging.', force503: false },
+        { label: '4. Taken slot: Thursday 15:30', text: 'Mijn naam is Jan van Dijk. Ik wil graag donderdag om 15:30 een waardebepaling op postcode 1012 AB.', force503: false },
+        { label: '5. Calendar 503 outage, no false confirmation', text: 'Ik ben Pieter Bakker, postcode 1072 BC, graag dinsdag om half drie voor een waardebepaling.', force503: true },
       ];
       const SCRIPTS_EN = [
-        { label: '1. Ask FAQ (Coverage & Free Valuation)', text: 'Do you cover Amstelveen and Haarlem, and is a property valuation free?', force503: false },
-        { label: '2. Request Thursday 14:30 Valuation', text: 'My name is Daniel Hughes, postcode 1017 AB, Thursday at 14:30 for a property valuation.', force503: false },
-        { label: '3. Request the seeded Thursday 15:30 slot', text: 'My name is Daniel Hughes. Please book a valuation Thursday at 15:30, postcode 1071 AA.', force503: false },
-        { label: '4. Test Calendar 503 Outage (0 False Confirms!)', text: 'My name is Claire Bennett, postcode 1072 BC, Friday at 11:00 for a property viewing.', force503: true },
+        { label: '1. FAQ: coverage and free valuation', text: 'Do you cover Amstelveen and Haarlem, and is a property valuation free?', force503: false },
+        { label: '2. Thursday 14:30 valuation', text: 'My name is Daniel Hughes, postcode 1017 AB, Thursday at 14:30 for a property valuation.', force503: false },
+        { label: '3. Taken slot: Thursday 15:30', text: 'My name is Daniel Hughes. Please book a valuation Thursday at 15:30, postcode 1071 AA.', force503: false },
+        { label: '4. Calendar 503 outage, no false confirmation', text: 'My name is Claire Bennett, postcode 1072 BC, Friday at 11:00 for a property viewing.', force503: true },
       ];
 
       const refreshLiveCalendar = async () => {
@@ -826,62 +840,76 @@
         const box = mount.querySelector('[data-live-voice-studio]');
         if (!box) return;
         if (!isLive) {
-          box.innerHTML = `<div class="live-console"><span class="mono muted">Sign in on live adriancapraru.com/admin/ to run the real-time ElevenLabs + live n8n Voice Call &amp; Reservation Studio. Offline simulator is active below.</span></div>`;
+          box.innerHTML = `<div class="live-console"><span class="mono muted">The live call studio (ElevenLabs voice and the n8n demo calendar) runs after sign-in on adriancapraru.com/admin/. The offline simulator below works here.</span></div>`;
           return;
         }
         const scripts = C.lang === 'en' ? SCRIPTS_EN : SCRIPTS_NL;
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        // a redraw must never eat what the presenter is typing: keep the draft, the caret and the focus
+        const prevIn = box.querySelector('#vc-input');
+        const draft = prevIn ? prevIn.value : (C.draft || '');
+        const hadFocus = Boolean(prevIn && document.activeElement === prevIn);
+        const caret = prevIn ? prevIn.selectionStart : draft.length;
+        const agentName = C.lang === 'nl' ? 'Sanne, AI assistant · Makelaardij Noord-Holland' : 'Sarah, AI assistant · North Holland Realty';
 
         box.innerHTML = `
-          <div class="live-console">
+          <div class="live-console vc-studio">
             <div class="live-console-h">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span class="live-pill"><i aria-hidden="true"></i>REAL-TIME INTERACTIVE CALL &amp; LIVE N8N RESERVATION STUDIO (${C.lang.toUpperCase()})</span>
-                <span class="mono muted">Browser call · Live n8n demo calendar · ElevenLabs audio</span>
+              <div class="vc-head">
+                <span class="live-pill"><i aria-hidden="true"></i>Live call studio · ${C.lang === 'nl' ? 'Dutch' : 'English'}</span>
+                <span class="mono muted">Browser call · n8n demo calendar · ElevenLabs audio</span>
               </div>
               <div class="live-links">
                 ${sysLinks.map((l) => `<a class="v-btn ${l.kind === 'n8n' ? 'go' : ''} sm" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}
               </div>
             </div>
-            <p class="mono muted" style="margin:0">Ask your client for a test phrase and enter it here. Share tab audio so they can hear the reply. Use fictional details.</p>
+            <p class="mono muted" style="margin:0" data-internal-only>Ask the client for a test phrase and type it here. Share tab audio so they hear the reply. Use fictional details.</p>
 
-            <div class="lab-cols">
-              <div class="lab-panel" style="background:rgba(4,7,13,.88)">
+            <div class="vc-controls">
+              <div class="vc-group" role="group" aria-label="Call language">
+                <button type="button" class="v-btn ${C.lang === 'nl' ? 'pri' : ''} sm" data-vc-lang="nl" aria-pressed="${C.lang === 'nl'}">Nederlands (formal "u")</button>
+                <button type="button" class="v-btn ${C.lang === 'en' ? 'pri' : ''} sm" data-vc-lang="en" aria-pressed="${C.lang === 'en'}">English</button>
+                <button type="button" class="v-btn ${C.mode === 'outbound' ? 'sig' : ''} sm" data-vc-mode="${C.mode === 'outbound' ? 'inbound' : 'outbound'}">${C.mode === 'outbound' ? 'Outbound speed-to-lead (under 30s)' : 'Inbound receptionist'}</button>
+                <button type="button" class="v-btn ${C.ttsOn ? 'go' : ''} sm" data-vc-tts aria-pressed="${C.ttsOn}">${C.ttsOn ? 'Voice audio on' : 'Voice audio muted'}</button>
+              </div>
+              <div class="vc-group">
+                <button type="button" class="v-btn go" data-vc-start ${C.busy ? 'disabled' : ''}>${C.active ? 'Restart call' : 'Start browser call'}</button>
+                <button type="button" class="v-btn sm" data-vc-vm ${C.busy ? 'disabled' : ''}>Simulate KPN/Odido voicemail</button>
+                <button type="button" class="v-btn sm" data-vc-reset ${C.busy ? 'disabled' : ''}>Reset calendar</button>
+              </div>
+            </div>
+
+            <div class="call-cols">
+              <div class="lab-panel vc-call">
                 <h4>
-                  <span>BROWSER CALL · ${C.active ? `CONNECTED (${esc(C.callId)})` : 'READY'}</span>
-                  <span class="tr-st ${C.active ? 'ok' : 'info'}">${C.active ? 'ON CALL' : 'IDLE'}</span>
+                  <span>Browser call${C.active ? ` · ${esc(C.callId)}` : ''}</span>
+                  <span class="tr-st ${C.busy ? 'warn' : C.active ? 'ok' : 'info'}">${C.busy ? 'AGENT REPLYING' : C.active ? 'ON CALL' : 'IDLE'}</span>
                 </h4>
 
-                <div style="display:flex;flex-wrap:wrap;gap:6px">
-                  <button type="button" class="v-btn ${C.lang === 'nl' ? 'pri' : ''} sm" data-vc-lang="nl">Nederlands (NL - Formal "u")</button>
-                  <button type="button" class="v-btn ${C.lang === 'en' ? 'pri' : ''} sm" data-vc-lang="en">English (EN)</button>
-                  <button type="button" class="v-btn ${C.mode === 'outbound' ? 'sig' : ''} sm" data-vc-mode="${C.mode === 'outbound' ? 'inbound' : 'outbound'}">${C.mode === 'outbound' ? 'Mode: Outbound Speed-to-Lead (<30s)' : 'Mode: Inbound Receptionist'}</button>
-                  <button type="button" class="v-btn ${C.ttsOn ? 'go' : ''} sm" data-vc-tts>${C.ttsOn ? 'Neural Voice Audio: ON' : 'Voice Audio: MUTED'}</button>
-                </div>
-
-                <div style="display:flex;flex-wrap:wrap;gap:8px">
-                  <button type="button" class="v-btn go" data-vc-start ${C.busy ? 'disabled' : ''}>${C.active ? 'Restart demo call' : 'Start live browser call'}</button>
-                  <button type="button" class="v-btn sm" data-vc-vm ${C.busy ? 'disabled' : ''}>Simulate KPN/Odido Voicemail</button>
-                  <button type="button" class="v-btn sm" data-vc-reset ${C.busy ? 'disabled' : ''}>Reset Live Calendar</button>
-                </div>
-
-                <div class="call-thread" data-vc-thread>
+                <div class="call-thread" data-vc-thread role="log" aria-live="polite" aria-label="Call transcript" tabindex="0">
                   ${C.turns.length ? C.turns.map((t) => `
                     <div class="call-msg ${esc(t.role)}">
-                      <div class="who"><span>${t.role === 'agent' ? (C.lang === 'nl' ? 'SANNE AI · MAKELAARDIJ NOORD-HOLLAND' : 'SARAH AI · NORTH HOLLAND REALTY') : 'CALLER (LIVE)'}</span><span>${esc(t.tag || '')}</span></div>
-                      <div>${esc(t.text)}</div>
+                      <div class="who"><span>${t.role === 'agent' ? esc(agentName) : 'Caller'}</span>${t.tag && t.tag !== 'CALLER' ? `<span class="who-tag">${esc(t.tag)}</span>` : ''}</div>
+                      <div class="txt">${esc(t.text)}</div>
                     </div>
-                  `).join('') : `<p class="mono muted" style="margin:auto;text-align:center;padding:24px">Start a browser call or try a caller prompt below.</p>`}
+                  `).join('') : `<p class="call-empty">Start a browser call, then type what the caller says or pick a test prompt.</p>`}
+                  ${C.busy ? `<div class="call-msg agent pending"><div class="who"><span>${esc(agentName)}</span></div><div class="txt">Replying…</div></div>` : ''}
                 </div>
 
-                <form data-vc-form style="display:flex;gap:8px;flex-wrap:wrap">
-                  <input id="vc-input" type="text" placeholder="${C.lang === 'nl' ? 'Typ of spreek wat de klant vraagt (bv. Donderdag om half vier op 1017 AB)...' : 'Type or speak anything the client asks (e.g. Thursday at 14:30, postcode 1017 AB)...'}" style="flex:1 1 240px;padding:9px 12px;border-radius:8px;border:1px solid var(--hair-2);background:var(--s1);color:var(--t1);font-size:13.5px" autocomplete="off">
-                  ${SR ? `<button type="button" class="v-btn sm ptt-btn" data-vc-mic title="Speak via Microphone (${C.lang === 'nl' ? 'nl-NL' : 'en-US'})">Mic (${C.lang.toUpperCase()})</button>` : ''}
-                  <button type="submit" class="v-btn sig sm" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Waiting for reply…' : 'Send'}</button>
+                <form class="call-composer" data-vc-form>
+                  <label class="vh" for="vc-input">What the caller says</label>
+                  <textarea id="vc-input" rows="2" placeholder="${C.lang === 'nl' ? 'Wat zegt de beller? Bijvoorbeeld: donderdag om half vier, postcode 1017 AB' : 'What does the caller say? For example: Thursday at 14:30, postcode 1017 AB'}" autocomplete="off" spellcheck="false">${esc(draft)}</textarea>
+                  <div class="call-composer-act">
+                    <span class="mono muted">Enter sends · Shift+Enter adds a line</span>
+                    <span class="vc-group">
+                      ${SR ? `<button type="button" class="v-btn sm ptt-btn" data-vc-mic title="Speak through the microphone (${C.lang === 'nl' ? 'nl-NL' : 'en-US'})">Mic (${C.lang.toUpperCase()})</button>` : ''}
+                      <button type="submit" class="v-btn sig" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Waiting for reply…' : 'Send'}</button>
+                    </span>
+                  </div>
                 </form>
 
                 <div>
-                  <div class="mono muted" style="margin-bottom:6px">Test prompts</div>
+                  <div class="mono muted" style="margin-bottom:8px">Test prompts</div>
                   <div class="script-chips">
                     ${C.conversation.pending ? `<button type="button" class="v-btn go sm" data-vc-confirm ${C.busy ? 'disabled' : ''}>${C.lang === 'nl' ? 'Ja, graag' : 'Yes, please'}</button>` : ''}
                     ${scripts.map((s, idx) => `<button type="button" class="v-btn sm" data-vc-chip="${idx}" ${C.busy ? 'disabled' : ''}>${esc(s.label)}</button>`).join('')}
@@ -889,14 +917,14 @@
                 </div>
               </div>
 
-              <div class="lab-panel" style="background:rgba(4,7,13,.88)">
+              <div class="lab-panel vc-ledger">
                 <h4>
-                  <span>LIVE N8N CALENDAR RESERVATIONS &amp; READ-BACK LEDGER</span>
-                  <span>${C.bookings.length} SLOTS ON N8N</span>
+                  <span>n8n calendar and read-back ledger</span>
+                  <span>${C.bookings.length} ${C.bookings.length === 1 ? 'slot' : 'slots'}</span>
                 </h4>
                 <div class="mini-tbl-wrap">
                   <table class="mini-tbl">
-                    <thead><tr><th>Event ID</th><th>Day &amp; Slot</th><th>Parsed From</th><th>Caller &amp; Postcode</th><th>Read-Back Gate</th></tr></thead>
+                    <thead><tr><th>Event ID</th><th>Day and slot</th><th>Parsed from</th><th>Caller and postcode</th><th>Read-back</th></tr></thead>
                     <tbody>
                       ${C.bookings.length ? C.bookings.slice(0, 6).map((b) => `
                         <tr>
@@ -906,17 +934,17 @@
                           <td>${esc(b.callerName)} · ${esc(b.postcode)}</td>
                           <td><span class="tr-st ${b.readBackVerified ? 'ok' : 'warn'}">${esc(b.status)}</span></td>
                         </tr>
-                      `).join('') : '<tr><td colspan="5" class="muted">No reservations shown. A verified booking will appear here.</td></tr>'}
+                      `).join('') : '<tr><td colspan="5" class="muted">No reservations yet. A verified booking appears here.</td></tr>'}
                     </tbody>
                   </table>
                 </div>
 
                 ${C.dlq && C.dlq.length ? `
                   <div style="border-top:1px solid var(--hair);padding-top:8px">
-                    <div class="mono" style="color:var(--warn);margin-bottom:4px">CAUGHT CALENDAR 503 OUTAGES IN LIVE N8N DLQ (0 FALSE CONFIRMATIONS):</div>
+                    <div class="mono" style="color:var(--warn);margin-bottom:4px">Calendar 503 outages caught in the n8n DLQ · 0 false confirmations</div>
                     <div class="mini-tbl-wrap">
                       <table class="mini-tbl">
-                        <thead><tr><th>DLQ ID</th><th>Requested Slot</th><th>Caller</th><th>Failed Step</th></tr></thead>
+                        <thead><tr><th>DLQ ID</th><th>Requested slot</th><th>Caller</th><th>Failed step</th></tr></thead>
                         <tbody>${C.dlq.slice(0, 3).map((d) => `<tr><td>${esc(d.dlqId)}</td><td>${esc(d.requestedSlot)}</td><td>${esc(d.callerName)}</td><td><span class="tr-st bad">${esc(d.stepFailed)}</span></td></tr>`).join('')}</tbody>
                       </table>
                     </div>
@@ -930,7 +958,16 @@
         `;
 
         const thr = box.querySelector('[data-vc-thread]');
-        if (thr) thr.scrollTop = thr.scrollHeight;
+        // newest turn in view: after layout, so a long reply is never half below the fold of the transcript
+        if (thr) { thr.scrollTop = thr.scrollHeight; requestAnimationFrame(() => { thr.scrollTop = thr.scrollHeight; }); }
+        const inEl = box.querySelector('#vc-input');
+        if (inEl) {
+          inEl.addEventListener('input', () => { C.draft = inEl.value; });
+          inEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); box.querySelector('[data-vc-form]').requestSubmit(); }
+          });
+          if (hadFocus) { inEl.focus({ preventScroll: true }); const c = Math.min(caret, inEl.value.length); inEl.setSelectionRange(c, c); }
+        }
 
         box.querySelectorAll('[data-vc-lang]').forEach((b) => b.addEventListener('click', () => { C.lang = b.dataset.vcLang; drawStudio(); }));
         const mBtn = box.querySelector('[data-vc-mode]');
@@ -953,9 +990,10 @@
           e.preventDefault();
           const inp = box.querySelector('#vc-input');
           const val = inp ? inp.value.trim() : '';
-          if (!val) return;
+          if (!val || C.busy) return; // while the agent replies the draft stays in the box
           C.active = true;
           inp.value = '';
+          C.draft = '';
           sendLiveVoiceAction('turn', val, false);
         });
 
@@ -996,31 +1034,31 @@
       mount.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
           <div>
-            <span class="mono" style="color:var(--accent)">LAB 01 · LIVE VOICE CALL STUDIO + 100% EU-PROCESSED VOICE ARCHITECTURE</span>
-            <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">Live Dutch/English AI Voice Call, "Half-Hour" Parser &amp; Real n8n Calendar Booking</h3>
+            <span class="mono" style="color:var(--accent)">Lab 01 · Voice call studio · EU-processed voice stack</span>
+            <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">Dutch and English AI voice call, "half vier" time parser and n8n calendar booking with read-back</h3>
           </div>
-          <a class="v-btn sm" href="#vault/eu-voice-lead-recovery">View Full Blueprint &amp; Screenshots</a>
+          <a class="v-btn sm" href="#vault/eu-voice-lead-recovery">Blueprint and screenshots</a>
         </div>
 
         <div data-live-voice-studio></div>
 
         <div class="audio-deck">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="mono" style="color:var(--accent)">PRE-RECORDED DUTCH (NL-NL) EU-REGION NEURAL BENCHMARKS · AZURE WEST EUROPE (NETHERLANDS)</span>
+            <span class="mono" style="color:var(--accent)">Pre-recorded Dutch voice benchmarks · Azure West Europe (Netherlands)</span>
             <span class="mono muted">Article 50 disclosure in sentence 1 · formal "u" · "half drie" = 14:30</span>
           </div>
           <div class="audio-tracks">
-            <button type="button" class="v-btn pri sm" data-aud="/audio/nl-speed-to-lead-call.mp3">1. Full 2-Way Simulated Real-Estate Call (1m 23s)</button>
-            <button type="button" class="v-btn sm" data-aud="/audio/nl-voice-fenna.mp3">2. Fenna (Female NL)</button>
-            <button type="button" class="v-btn sm" data-aud="/audio/nl-voice-maarten.mp3">3. Maarten (Male NL)</button>
-            <button type="button" class="v-btn sm" data-aud="/audio/nl-voicemail-fallback.mp3">4. KPN/Odido Voicemail Fallback</button>
+            <button type="button" class="v-btn pri sm" data-aud="/audio/nl-speed-to-lead-call.mp3">1. Full two-way estate agent call (1m 23s)</button>
+            <button type="button" class="v-btn sm" data-aud="/audio/nl-voice-fenna.mp3">2. Fenna, female NL</button>
+            <button type="button" class="v-btn sm" data-aud="/audio/nl-voice-maarten.mp3">3. Maarten, male NL</button>
+            <button type="button" class="v-btn sm" data-aud="/audio/nl-voicemail-fallback.mp3">4. KPN/Odido voicemail fallback</button>
           </div>
           <audio data-aud-el controls preload="metadata" src="/audio/nl-speed-to-lead-call.mp3"></audio>
         </div>
 
         <div class="lab-cols">
           <div class="lab-panel">
-            <h4><span>DETERMINISTIC FAULT-INJECTION INSPECTOR (HMAC / GDPR OPT-IN / 503)</span><span>OFFLINE VERIFIER</span></h4>
+            <h4><span>Fault-injection inspector · HMAC, GDPR opt-in, 503</span><span>Offline</span></h4>
             <div class="lab-field">
               <label for="vl-preset">Quick Dutch edge-case presets</label>
               <select id="vl-preset">
@@ -1044,16 +1082,16 @@
               <input id="vl-say" type="text" value="Donderdagmiddag om half drie op postcode 1071xx graag, voor een waardebepaling.">
             </div>
             <div class="lab-checks" role="group" aria-label="Fault injection switches">
-              <label class="lab-chk"><input type="checkbox" id="vl-cal-fail"> Simulate Calendar API Timeout / 503 on Read-Back</label>
-              <label class="lab-chk"><input type="checkbox" id="vl-vm"> Simulate KPN / Odido Dutch Voicemail Greeting</label>
-              <label class="lab-chk"><input type="checkbox" id="vl-no-optin"> Simulate Missing GDPR Telemarketing Opt-In</label>
-              <label class="lab-chk"><input type="checkbox" id="vl-bad-hmac"> Simulate Tampered Webhook HMAC Signature</label>
+              <label class="lab-chk"><input type="checkbox" id="vl-cal-fail"> Calendar API timeout (503) on read-back</label>
+              <label class="lab-chk"><input type="checkbox" id="vl-vm"> KPN/Odido Dutch voicemail greeting</label>
+              <label class="lab-chk"><input type="checkbox" id="vl-no-optin"> Missing GDPR telemarketing opt-in</label>
+              <label class="lab-chk"><input type="checkbox" id="vl-bad-hmac"> Tampered webhook HMAC signature</label>
             </div>
-            <button type="button" class="v-btn sig" id="vl-run" style="justify-content:center;height:40px">Verify Fault-Injection Controls</button>
+            <button type="button" class="v-btn sig" id="vl-run" style="justify-content:center;height:40px">Run fault-injection check</button>
           </div>
 
           <div class="lab-panel">
-            <h4><span>FAULT-INJECTION TRACE &amp; NATIVE QA LOOP</span><span data-vl-badge class="v-badge live-b">READY</span></h4>
+            <h4><span>Fault-injection trace and QA loop</span><span data-vl-badge class="v-badge live-b">READY</span></h4>
             <div class="trace-log" data-vl-trace></div>
             <div class="lab-panel" style="background:var(--s1)" data-vl-parsed></div>
             <div class="mini-tbl-wrap">
@@ -1206,7 +1244,7 @@
         mount.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
             <div>
-              <span class="mono" style="color:var(--accent)">LAB 02 · LIVE 8-WORKFLOW (119-NODE) N8N REPLICA + INSTANT CONTROL SANDBOX</span>
+              <span class="mono" style="color:var(--accent)">Lab 02 · n8n demo replica of the 8-workflow, 119-node production system + control sandbox</span>
               <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">Multi-Entity Deal-to-Invoice &amp; Zero-Silent-Loss Control Engine</h3>
             </div>
             <a class="v-btn sm" href="#vault/hubspot-xero-invoicing">View Full Runbook, Screenshots &amp; Video</a>
@@ -1293,7 +1331,7 @@
       render();
     }
 
-    /* ----- LAB 03: Deterministic AI Output, Number-Parity & Spend Breaker Guard (Live 53-Node n8n + Interactive Editor) ----- */
+    /* ----- LAB 03: Deterministic AI Output, Number-Parity & Spend Breaker Guard (Live 48-node n8n + Interactive Editor) ----- */
     function mountGuardLab(mount) {
       const PRESETS = {
         ok: {
@@ -1325,10 +1363,10 @@
       mount.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
           <div>
-            <span class="mono" style="color:var(--accent)">LAB 03 · LIVE 53-NODE N8N WORKFLOW + 14-CHECK INTERACTIVE SQL NUMBER VALIDATOR</span>
+            <span class="mono" style="color:var(--accent)">Lab 03 · 48-node n8n workflow + 14-check SQL number validator</span>
             <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">AI Output, SQL Number-Parity &amp; Spend Circuit-Breaker Guard</h3>
           </div>
-          <a class="v-btn sm" href="#vault/ai-output-usage-guard">View 53-Node Guard Blueprint</a>
+          <a class="v-btn sm" href="#vault/ai-output-usage-guard">48-node guard blueprint</a>
         </div>
 
         ${renderSystemLiveConsole('ai-output-usage-guard')}
@@ -1443,7 +1481,7 @@
         mount.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
             <div>
-              <span class="mono" style="color:var(--accent)">LAB 04 · DATABASE-ENFORCED TENANT ISOLATION (PROVEN ON WS1 NL &amp; 20-MODULE SUITE)</span>
+              <span class="mono" style="color:var(--accent)">Lab 04 · Database-enforced tenant isolation (WS1 Netherlands and the 20-module suite)</span>
               <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">PostgreSQL Row-Level Security (RLS) &amp; 5/5 Mutation Prover</h3>
             </div>
             <a class="v-btn sm" href="#vault/dutch-ws1-sovereign-platform">View Dutch WS1 Architecture</a>
@@ -1520,7 +1558,7 @@ CREATE POLICY tenant_wall ON leads
         mount.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
             <div>
-              <span class="mono" style="color:var(--accent)">LAB 05 · LIVE 68-NODE N8N REPLICA CANVAS + EXECUTABLE 24H WINDOW ENGINE</span>
+              <span class="mono" style="color:var(--accent)">Lab 05 · 68-node n8n replica canvas + executable 24h window engine</span>
               <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">Multi-Channel Database Reactivation &amp; Conversation Recovery Simulator</h3>
             </div>
             <a class="v-btn sm" href="/admin/proof/demo-68-node-lead-recovery.json" download>Download Sanitized 68-Node JSON</a>
@@ -1602,7 +1640,7 @@ CREATE POLICY tenant_wall ON leads
         mount.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
             <div>
-              <span class="mono" style="color:var(--accent)">LAB 06 · 12K DOCS · LOCAL QWEN3-30B-A3B (24 GB GPU) · 0 OUTBOUND INTERNET · 0 UNCITED ANSWERS</span>
+              <span class="mono" style="color:var(--accent)">Lab 06 · 12K docs · local Qwen3-30B-A3B (24 GB GPU) · 0 outbound internet · 0 uncited answers</span>
               <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">Private RAG SharePoint ACL, Indirect-Injection &amp; Citation Verifier</h3>
             </div>
             <a class="v-btn sm" href="#vault/offline-private-rag-12k">View 12K-Doc RAG Blueprint</a>
@@ -1658,7 +1696,7 @@ CREATE POLICY tenant_wall ON leads
         <section class="v-hero">
           <div class="v-hero-in">
             <div class="v-kicker">
-              <span class="live-tag"><i aria-hidden="true"></i>SHEET 02 · COMPLETE CAREER, LEADERSHIP, CREDENTIALS &amp; PRESS LEDGER</span>
+              <span class="live-tag"><i aria-hidden="true"></i>Sheet 02 · Career, leadership, credentials and press</span>
               <span>${esc(V.identity.entity)}</span>
             </div>
             <h2>Builder, AI service-line director, FinTech COO and <em>factory founder</em> in one person.</h2>
@@ -1744,15 +1782,15 @@ CREATE POLICY tenant_wall ON leads
         <section class="v-hero">
           <div class="v-hero-in">
             <div class="v-kicker">
-              <span class="live-tag"><i aria-hidden="true"></i>SHEET 03 · LIVE CALL WALKTHROUGH DECKS &amp; ENCRYPTED DEAL ROOM</span>
-              <span>SCREEN-SHARE READY · DIRECT LIVE N8N &amp; APP LAUNCHERS</span>
+              <span class="live-tag"><i aria-hidden="true"></i>Sheet 03 · Call walkthrough decks</span>
+              <span>Screen-share ready · direct n8n and app launchers</span>
             </div>
             <h2>Structured live-call run sheets connected directly to <em>running n8n workflows, voice calls and live apps</em>.</h2>
             <div style="display:flex;flex-wrap:wrap;gap:10px">
               <button type="button" class="v-btn ${vState.presentMode ? 'sig' : 'pri'} sm" data-toggle-present>
-                ${vState.presentMode ? 'Exit Clean Presentation Chrome' : 'Enter Clean Call Presentation Mode (Hides Analytics Nav)'}
+                ${vState.presentMode ? 'Exit presentation mode' : 'Presentation mode (hides analytics)'}
               </button>
-              <button type="button" class="v-btn sm" data-safe-btn2>${vState.clientSafe ? 'Client-Safe View: ON' : 'Turn Client-Safe View ON'}</button>
+              <button type="button" class="v-btn sm" data-safe-btn2>${vState.clientSafe ? 'Client-safe view on' : 'Turn client-safe view on'}</button>
             </div>
           </div>
         </section>
@@ -1761,7 +1799,7 @@ CREATE POLICY tenant_wall ON leads
 
         ${V.rooms.map((rm) => `
           <section class="deep-card">
-            <span class="sec-no">CALL WALKTHROUGH DECK · ${esc(rm.audience.toUpperCase())}</span>
+            <span class="sec-no">Call walkthrough deck · ${esc(rm.audience)}</span>
             <h3>${esc(rm.title)}</h3>
             <p>${esc(rm.intro)}</p>
             <div class="deep-grid two">
