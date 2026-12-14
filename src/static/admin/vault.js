@@ -630,7 +630,7 @@
 
         ${sys.audio && sys.audio.length ? `
           <section class="deep-card">
-            <span class="sec-no">05 · Dutch (nl-NL) EU-region voice benchmarks</span>
+            <span class="sec-no">05 · Dutch (nl-NL) voice samples</span>
             <h3>Listen directly during a call</h3>
             <div class="media-grid">
               ${sys.audio.map((a) => `
@@ -1034,7 +1034,7 @@
       mount.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
           <div>
-            <span class="mono" style="color:var(--accent)">Lab 01 · Voice call studio · EU-processed voice stack</span>
+            <span class="mono" style="color:var(--accent)">Lab 01 · Voice call studio · ElevenLabs voice + n8n demo calendar</span>
             <h3 style="font:420 22px/1.25 var(--serif);margin:4px 0 0">Dutch and English AI voice call, "half vier" time parser and n8n calendar booking with read-back</h3>
           </div>
           <a class="v-btn sm" href="#vault/eu-voice-lead-recovery">Blueprint and screenshots</a>
@@ -1044,7 +1044,7 @@
 
         <div class="audio-deck">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="mono" style="color:var(--accent)">Pre-recorded Dutch voice benchmarks · Azure West Europe (Netherlands)</span>
+            <span class="mono" style="color:var(--accent)">Pre-recorded Dutch voice samples · Microsoft neural voices, also offered in Azure West Europe</span>
             <span class="mono muted">Article 50 disclosure in sentence 1 · formal "u" · "half drie" = 14:30</span>
           </div>
           <div class="audio-tracks">

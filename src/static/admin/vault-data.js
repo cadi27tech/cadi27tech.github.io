@@ -78,8 +78,8 @@ window.AC_VAULT = {
       ],
       audio: [
         { label: 'Full 2-way simulated Dutch real-estate call (1m 23s)', src: '/audio/nl-speed-to-lead-call.mp3' },
-        { label: 'Fenna Female (nl-NL Azure West Europe)', src: '/audio/nl-voice-fenna.mp3' },
-        { label: 'Maarten Male (nl-NL Azure West Europe)', src: '/audio/nl-voice-maarten.mp3' },
+        { label: 'Fenna Female (nl-NL Microsoft neural voice)', src: '/audio/nl-voice-fenna.mp3' },
+        { label: 'Maarten Male (nl-NL Microsoft neural voice)', src: '/audio/nl-voice-maarten.mp3' },
         { label: 'Dutch voicemail fallback (KPN/Odido)', src: '/audio/nl-voicemail-fallback.mp3' },
       ],
       shots: [
