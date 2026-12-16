@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Private proposal | Adrian Capraru</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="room.css">
+  <script defer src="room.js"></script>
+</head>
+<body>
+  <main id="gate">
+    <div class="cover">
+      <div class="signature"><img src="/favicon.svg" width="36" height="36" alt=""> Adrian Capraru</div>
+      <div><div class="label">Miami · Florida</div><p>Miami, <br><em>from anywhere.</em></p></div>
+    </div>
+    <div class="entry">
+      <div class="login">
+        <div class="label"><span class="padlock"></span> Confidential proposal</div>
+        <h1>Your private<br><em>briefing.</em></h1>
+        <p>Use the access code Adrian shared with you to open the plan, pricing and project examples.</p>
+        <form id="unlock">
+          <label for="code">Access code</label>
+          <div class="input"><input id="code" type="password" placeholder="Paste your code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="80" required aria-describedby="error"><button type="button" id="show">Show</button></div>
+          <button class="cta" id="submit">Open proposal <span>↗</span></button>
+          <div role="status" id="error"></div>
+        </form>
+        <noscript>Enable JavaScript to decrypt this proposal in your browser.</noscript>
+        <details><summary>Privacy and data handling</summary>
+          <p>The document and its films are encrypted with AES-256-GCM. This page uses your code only in this tab and saves no copy of it. Anyone with the code can open the same material. Share it privately.</p>
+          <p>This page sets no analytics cookies and loads no tracking pixels or session recording. GitHub Pages serves the files over HTTPS and may log network requests, including IP addresses. Video playback requests an encrypted file. Calculator inputs stay in memory.</p>
+          <p>Lock the page when finished. It locks after 20 minutes of inactivity. Printed or saved copies remain with you. Email opens in your mail app and you decide whether to send it. Contact <a href="mailto:hello@adriancapraru.com">hello@adriancapraru.com</a> about access or privacy.</p>
+        </details>
+        <a class="help" href="mailto:hello@adriancapraru.com?subject=Private%20proposal%20access">Need a code? Contact Adrian ↗</a>
+      </div>
+    </div>
+  </main>
+  <div id="room" hidden></div>
+  <dialog id="cinema" aria-labelledby="film-title">
+    <div class="row"><strong id="film-title"></strong><button id="close">Close ×</button></div>
+    <p id="loading" role="status"></p><video controls playsinline></video>
+  </dialog>
+</body>
+</html>
