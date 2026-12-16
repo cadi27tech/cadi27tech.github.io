@@ -105,6 +105,11 @@ legend{font-weight:600;padding:0 0 12px}
 .ledger .row{margin-top:19px}
 .ledger select{border:1px solid #ffffff75;padding:7px;border-radius:3px}
 .ledger option{color:var(--ink)}
+.production{margin-top:20px;border-top:1px solid #ffffff45;padding-top:16px}
+.production select{display:block;width:100%;margin-top:8px}
+.production a{color:var(--sun);white-space:nowrap}
+#originals{scroll-margin-top:12px}
+@media print{.production select,.production a{color:var(--ink)}}
 .ledger p{font-size:14px;color:#c5d6d2;margin-top:12px}
 #ads{width:100%;accent-color:var(--sun);margin:15px 0 0}
 dl{margin:25px 0;border-top:1px solid #ffffff45;padding-top:16px;font-variant-numeric:tabular-nums}

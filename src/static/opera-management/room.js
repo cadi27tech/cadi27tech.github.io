@@ -134,6 +134,10 @@ function init(key) {
   $('#notice').append($('.login details').cloneNode(true));
   for (const el of room.querySelectorAll('[data-film]')) el.onclick = () => playFilm(el,key);
   const months = $('#months'), ads = $('#ads');
+  const creative = $('#creative');
+  for (const link of room.querySelectorAll('a[href="#originals"]')) {
+    link.onclick = () => { $('#originals').open = true; };
+  }
   const address = $('#discuss').getAttribute('href');
   const note = $('#adNote').textContent;
   const setup = Number($('.amount b').textContent.replace(/\D/g,''));
@@ -159,7 +163,13 @@ function init(key) {
     const count = monthly ? Number(months.value) : 0;
     if (!monthly) ads.value = 0;
     months.disabled = ads.disabled = !monthly;
-    const service = monthly * count, fees = setup + service, media = Number(ads.value);
+    const option = creative.selectedOptions[0];
+    const production = Number(option.value);
+    const service = monthly * count, fees = setup + service + production, media = Number(ads.value);
+    put('creativeHint',option.dataset.note);
+    $('#productionRow').hidden = !production;
+    put('productionName',option.textContent.split(' · ')[0]+' (once)');
+    put('productionFee',money(production));
     put('planName',name);
     put('adValue', money(media));
     put('adNote', monthly ? note : 'Media excluded for the standalone build.');
@@ -172,6 +182,7 @@ function init(key) {
     acquisition();
     const body = ['Hi Adrian,','','I would like to discuss '+name+'.','Website: '+money(setup),
       monthly ? 'Ongoing service: '+money(monthly)+' per month for '+count+' months.' : 'No ongoing service.',
+      'Creative selection (one time): '+option.textContent,
       'Initial media cap: '+money(media),'Estimated total: '+money(fees+media)+' USD.',
       '', 'Please send the proposed scope for review.'].join('\n');
     $('#discuss').href = address+'?subject=Proposal%20discussion&body='+encodeURIComponent(body);
