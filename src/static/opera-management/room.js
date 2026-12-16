@@ -7,7 +7,7 @@ let session, player, mediaURL, lastAction, timer;
 const idle = 20 * 60 * 1000;
 
 async function decrypt(name, key, signal) {
-  const response = await fetch(name, {signal, cache:'no-store', credentials:'omit'});
+  const response = await fetch('/opera-management/'+name, {signal, cache:'no-store', credentials:'omit'});
   if (!response.ok) throw Error('Download failed');
   const bytes = new Uint8Array(await response.arrayBuffer());
   return crypto.subtle.decrypt({

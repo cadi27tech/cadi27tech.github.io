@@ -1056,6 +1056,10 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync(join(SRC, 'assets'), join(OUT, 'assets'), { recursive: true });
 cpSync(join(SRC, 'static'), OUT, { recursive: true });
+// Both proposal URLs share the same public gate and encrypted media.
+const operaRoot = join(OUT, 'opera-management');
+mkdirSync(join(operaRoot, 'growth-proposal'), { recursive: true });
+cpSync(join(operaRoot, 'index.html'), join(operaRoot, 'growth-proposal', 'index.html'));
 for (const p of pages) {
   const dir = join(OUT, p.path);
   mkdirSync(dir, { recursive: true });
