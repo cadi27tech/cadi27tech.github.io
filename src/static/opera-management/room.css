@@ -107,6 +107,11 @@ legend{font-weight:600;padding:0 0 12px}
 .ledger option{color:var(--ink)}
 .production{margin-top:20px;border-top:1px solid #ffffff45;padding-top:16px}
 .production select{display:block;width:100%;margin-top:8px}
+.production label{display:block;font-weight:600}
+#workflow,#creative{scroll-margin-top:40px}
+.costgrid .ledger dd{white-space:nowrap}
+#workflowName,#productionName{overflow-wrap:anywhere}
+.costgrid .scope{margin-top:16px}
 .production a{color:var(--sun);white-space:nowrap}
 #originals{scroll-margin-top:12px}
 @media print{.production select,.production a{color:var(--ink)}}

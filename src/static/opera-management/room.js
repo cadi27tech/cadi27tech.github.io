@@ -134,9 +134,22 @@ function init(key) {
   $('#notice').append($('.login details').cloneNode(true));
   for (const el of room.querySelectorAll('[data-film]')) el.onclick = () => playFilm(el,key);
   const months = $('#months'), ads = $('#ads');
-  const creative = $('#creative');
-  for (const link of room.querySelectorAll('a[href="#originals"]')) {
-    link.onclick = () => { $('#originals').open = true; };
+  const creative = $('#creative'), workflow = $('#workflow');
+  const pilots = room.querySelectorAll('[data-pilot]');
+  for (const pilot of pilots) {
+    const option = new Option(pilot.querySelector('strong').textContent+' · '+money(Number(pilot.dataset.cost)),pilot.dataset.cost);
+    option.dataset.target = pilot.dataset.pilot;
+    workflow.add(option);
+  }
+  $('#reviewPilot').onclick = () => {
+    const target = workflow.selectedOptions[0].dataset.target;
+    if (target) {
+      const selected = $('[data-pilot="'+target+'"]');
+      if (selected.getAttribute('aria-pressed') !== 'true') selected.click();
+    }
+  };
+  for (const link of room.querySelectorAll('a[href="#originals"], a[href="#extras"]')) {
+    link.onclick = () => { $(link.hash).open = true; };
   }
   const address = $('#discuss').getAttribute('href');
   const note = $('#adNote').textContent;
@@ -165,7 +178,11 @@ function init(key) {
     months.disabled = ads.disabled = !monthly;
     const option = creative.selectedOptions[0];
     const production = Number(option.value);
-    const service = monthly * count, fees = setup + service + production, media = Number(ads.value);
+    const pilot = workflow.selectedOptions[0], pilotFee = Number(pilot.value);
+    const service = monthly * count, fees = setup + service + production + pilotFee, media = Number(ads.value);
+    $('#workflowRow').hidden = !pilotFee;
+    put('workflowName',pilot.textContent.split(' · ')[0]+' setup');
+    put('workflowFee',money(pilotFee));
     put('creativeHint',option.dataset.note);
     $('#productionRow').hidden = !production;
     put('productionName',option.textContent.split(' · ')[0]+' (once)');
@@ -178,11 +195,14 @@ function init(key) {
     put('fees',money(fees));
     put('media',money(media));
     put('total',money(fees+media));
-    investment = fees+media;
+    // The acquisition model covers marketing. Each pilot has a separate time-saved model.
+    investment = fees+media-pilotFee;
     acquisition();
     const body = ['Hi Adrian,','','I would like to discuss '+name+'.','Website: '+money(setup),
       monthly ? 'Ongoing service: '+money(monthly)+' per month for '+count+' months.' : 'No ongoing service.',
       'Creative selection (one time): '+option.textContent,
+      'Automation (setup only): '+pilot.textContent,
+      ...(pilotFee ? ['Please confirm running costs and any optional support separately.'] : []),
       'Initial media cap: '+money(media),'Estimated total: '+money(fees+media)+' USD.',
       '', 'Please send the proposed scope for review.'].join('\n');
     $('#discuss').href = address+'?subject=Proposal%20discussion&body='+encodeURIComponent(body);
@@ -280,7 +300,6 @@ function init(key) {
       $('#'+view.dataset.report).hidden = button!==view;
     }
   };
-  const pilots = room.querySelectorAll('[data-pilot]');
   function valueOfTime() {
     const pilot = $('[data-pilot][aria-pressed=true]');
     const setupCost = Number(pilot.dataset.cost);
