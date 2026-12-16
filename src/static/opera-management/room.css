@@ -115,13 +115,6 @@ dd{font-weight:600}
 .timeline,.mock,.films,.demo,.story{margin-top:45px}
 .timeline article{border-top:1px solid var(--rule);display:grid;grid-template-columns:16% 28% 1fr;gap:4%;padding:32px 0}
 .timeline small{padding-top:7px}
-.compare{max-width:780px;margin:6px 0 34px}
-.compare>div{display:grid;grid-template-columns:1fr auto;align-items:center;margin-bottom:16px;gap:6px;font-size:16px;font-variant-numeric:tabular-nums}
-.compare meter{grid-column:1/-1;width:100%;height:10px;display:block;appearance:none;background:#d9d6cb;border:none;border-radius:4px;overflow:hidden}
-.compare meter::-webkit-meter-bar{height:10px;background:#d9d6cb;border:0}
-.compare meter::-webkit-meter-optimum-value{background:#78918b}
-.compare>div:first-child meter::-webkit-meter-optimum-value{background:var(--ink)}
-.compare meter::-moz-meter-bar{background:var(--ink)}
 .experiment{display:grid;grid-template-columns:44% 49%;gap:7%;align-items:start;margin-top:64px}
 .experiment>div:first-child{padding:clamp(23px,3vw,42px);border:1px solid var(--rule);border-radius:8px;background:#f3f0e7}
 .experiment .label{margin-bottom:26px}
