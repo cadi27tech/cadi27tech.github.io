@@ -178,21 +178,64 @@ function init(key) {
   }
   $('.costgrid').oninput = updatePlan;
   updatePlan();
-  const preview = $('#preview'), english = preview.innerHTML;
+  const preview = $('#preview');
+  const translations = [...preview.querySelectorAll('[data-fr]')].map(el=>[el,el.textContent]);
   for (const lang of ['en','fr']) $('#'+lang).onclick = () => {
     preview.lang = lang;
-    preview.innerHTML = lang === 'en' ? english : $('#french').innerHTML;
-    for (const id of ['en','fr']) $('#'+id).setAttribute('aria-pressed',String(id === lang));
+    for(const [el,en] of translations) el.textContent = lang==='en' ? en : el.dataset.fr;
+    for(const id of ['en','fr']) $('#'+id).setAttribute('aria-pressed',String(id === lang));
     $('#language').value = lang;
     route();
   };
-  function route() {
+  function localTimes() {
+    for(const [id,timeZone] of [['miatime','America/New_York'],['partime','Europe/Paris']]) {
+      put(id,new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit'}).format(new Date()));
+    }
+  }
+  localTimes();
+  const clock = setInterval(localTimes,30000);
+  session.signal.addEventListener('abort',()=>clearInterval(clock),{once:true});
+  const expand = $('#expandOwner');
+  function focusSite(on) {
+    $('#site').classList.toggle('expanded',on);
+    expand.setAttribute('aria-pressed',String(on));
+    expand.textContent = on ? 'Return to proposal ×' : 'Open full view ↗';
+    $('#site').scrollIntoView();
+  }
+  expand.onclick = () => focusSite(!$('#site').classList.contains('expanded'));
+  $('#site').onkeydown = event => {
+    if (event.key === 'Escape' && $('#site').classList.contains('expanded')) focusSite(false);
+  };
+  for (const quote of preview.querySelectorAll('[data-quote]')) quote.onclick = () => {
+    for (const other of preview.querySelectorAll('[data-quote]')) other.setAttribute('aria-pressed',String(quote===other));
+    const cost=Number(quote.dataset.quote);
+    put('repairSum','-'+money(cost));
+    put('netSum',money(18000-1440-cost));
+  };
+  $('#tryRoute').onclick = () => {
+    $('#language').value=preview.lang;
+    $('#units').value=$('#opsize').value;
+    $('#visitor').value=$('#opsize').value==='1'?'owner':'company';
+    if ($('#site').classList.contains('expanded')) focusSite(false);
+    route(true);
+    $('.demo').scrollIntoView();
+    $('#visitor').focus({preventScroll:true});
+  };
+  const websites=room.querySelectorAll('[data-design]');
+  for(const item of websites) item.onclick = () => {
+    for(const other of websites) {
+      other.setAttribute('aria-pressed',String(item===other));
+      $('#'+other.dataset.design).hidden = other!==item;
+    }
+  };
+  function route(fromPreview=false) {
     const visitor = $('#visitor'), units = $('#units'), language = $('#language').value;
     const resident = visitor.value === 'resident';
     const priority = visitor.value === 'company' || Number(units.value) > 1;
+    const source = fromPreview===true ? $('#opneed').selectedOptions[0].textContent+' · Website' : 'Partner link';
     units.disabled = resident;
     put('capture',visitor.selectedOptions[0].textContent + (resident ? ' · Service request' :
-      ' · '+units.selectedOptions[0].textContent+' · Partner link')+' · '+language.toUpperCase());
+      ' · '+units.selectedOptions[0].textContent+' · '+source)+' · '+language.toUpperCase());
     $('#reply').lang = language;
     const replies = language === 'fr'
       ? ['Merci de nous avoir écrit. Votre demande sera transmise au service des résidents.',
@@ -237,7 +280,8 @@ function init(key) {
       for (const id of ['saved','net','setup','payback','annual','roi','capacity']) put(id,'');
       return;
     }
-    const [volume,minutes,wage,tools] = fields.map(id => $(id).valueAsNumber);
+    const [volume,minutes,wage,base] = fields.map(id => $(id).valueAsNumber);
+    const tools = base + ($('#care').checked ? Number($('#care').value) : 0);
     const hours = volume*minutes/60, value = hours*wage, net = value-tools;
     const yearlyCost = setupCost+12*tools, gain = 12*value-yearlyCost;
     put('hours',Number(hours.toFixed(2))+' hours back / month');
@@ -261,5 +305,6 @@ function init(key) {
     valueOfTime();
   };
   $('.roi .roiInputs').oninput = valueOfTime;
+  $('#care').onchange = valueOfTime;
   valueOfTime();
 }
