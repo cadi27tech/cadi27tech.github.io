@@ -211,10 +211,14 @@ function init(key) {
   updatePlan();
   const preview = $('#preview');
   const translations = [...preview.querySelectorAll('[data-fr]')].map(el=>[el,el.textContent]);
-  for (const lang of ['en','fr']) $('#'+lang).onclick = () => {
+  const labels = [...preview.querySelectorAll('[data-aria-fr]')].map(el=>[el,el.getAttribute('aria-label')]);
+  const languages = [...preview.querySelectorAll('.languages button')];
+  for (const button of languages) button.onclick = () => {
+    const lang = button.id;
     preview.lang = lang;
-    for(const [el,en] of translations) el.textContent = lang==='en' ? en : el.dataset.fr;
-    for(const id of ['en','fr']) $('#'+id).setAttribute('aria-pressed',String(id === lang));
+    for (const [el,en] of translations) el.textContent = el.dataset[lang] ?? en;
+    for (const [el,en] of labels) el.setAttribute('aria-label',el.getAttribute('data-aria-'+lang) ?? en);
+    for (const other of languages) other.setAttribute('aria-pressed',String(other===button));
     $('#language').value = lang;
     route();
   };
@@ -268,14 +272,18 @@ function init(key) {
     put('capture',visitor.selectedOptions[0].textContent + (resident ? ' · Service request' :
       ' · '+units.selectedOptions[0].textContent+' · '+source)+' · '+language.toUpperCase());
     $('#reply').lang = language;
-    const replies = language === 'fr'
-      ? ['Merci de nous avoir écrit. Votre demande sera transmise au service des résidents.',
+    const replies = {
+      es: ['Gracias por escribirnos. Enviaremos su solicitud al equipo de atención a residentes.',
+         'Gracias por contactarnos. ¿Cuándo le gustaría hablar con nuestro equipo en Miami sobre sus propiedades?',
+         'Gracias por escribirnos. ¿Cuándo le vendría bien hablar sobre su propiedad en Miami?'],
+      fr: ['Merci de nous avoir écrit. Votre demande sera transmise au service des résidents.',
          'Merci pour votre demande. Quel créneau vous conviendrait pour faire le point sur votre portefeuille avec notre équipe à Miami ?',
-         'Merci de nous avoir contactés. Quand seriez-vous disponible pour parler de votre bien à Miami ?']
-      : ['Thank you for reaching out. We will forward your message to resident services.',
+         'Merci de nous avoir contactés. Quand seriez-vous disponible pour parler de votre bien à Miami ?'],
+      en: ['Thank you for reaching out. We will forward your message to resident services.',
          'Thanks for getting in touch. When would you like to review your portfolio with our Miami team?',
-         'Thanks for reaching out. When would be a good time to discuss your Miami home?'];
-    put('reply', replies[resident ? 0 : priority ? 1 : 2]);
+         'Thanks for reaching out. When would be a good time to discuss your Miami home?']
+    };
+    put('reply', replies[language][resident ? 0 : priority ? 1 : 2]);
     put('route',resident ? 'Route to resident support. Exclude from sales follow-up.' :
       priority ? 'Flag for a priority portfolio review. Alert the property manager and check for a booked meeting the next business day.' :
       'Assign to the owner enquiries desk. Offer an introductory call and flag any unanswered request.');

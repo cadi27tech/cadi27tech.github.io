@@ -334,7 +334,7 @@ figcaption{font-size:15px;margin-top:13px;max-width:88ch}
 .operaName span{font:500 30px/.98 var(--serif);letter-spacing:.13em;padding-top:4px}
 .operaName i{display:block;font:600 9px/1.35 Instrument,Arial,sans-serif;letter-spacing:.42em}
 .links{gap:clamp(16px,3vw,52px)}
-.languages{gap:6px;color:#85745f;font-size:14px}
+.languages{gap:6px;color:#66543c;font-size:14px;white-space:nowrap}
 .languages button{padding:8px 4px}
 .languages button[aria-pressed=true]{color:var(--op);text-decoration:underline;text-underline-offset:6px}
 .ophero{background:linear-gradient(90deg,rgba(8,29,39,.85),rgba(8,29,39,.5) 49%,rgba(8,29,39,.06) 87%),linear-gradient(0deg,#061f2b89,transparent 35%),url(shore3.webp) center 47%/cover;color:#fff;padding:clamp(62px,8vw,130px) 6% 25px}
@@ -348,7 +348,7 @@ figcaption{font-size:15px;margin-top:13px;max-width:88ch}
 .opbutton:hover{background:#fff3dd}
 .opbottom{padding-top:18px;border-top:1px solid #fff7;margin-top:clamp(50px,6vw,100px);font-size:14px;gap:12px}
 .opbottom div{white-space:nowrap}
-.opbottom div span{font:500 13px var(--mono);margin-left:18px;color:#f9e3bb}
+.opbottom div span[id]{font:500 13px var(--mono);margin-left:18px;color:#f9e3bb}
 .opstats{display:grid;grid-template-columns:repeat(3,1fr);padding:38px 4%;border-bottom:1px solid var(--line)}
 .opstats>div{flex-direction:column;text-align:center;gap:7px;font-size:15px;padding-inline:5px}
 .opstats>div+div{border-left:1px solid var(--line)}
@@ -429,7 +429,12 @@ figcaption{font-size:15px;margin-top:13px;max-width:88ch}
   .ophero{padding:68px 6% 21px;background-position:60% center;background-image:linear-gradient(90deg,#061f2bc9,#061f2b70),linear-gradient(0deg,#061f2b96,transparent 82%),url(shore3.webp)}
   #preview .ophero h3{font-size:clamp(44px,9vw,62px)}
   .opbottom{align-items:flex-start;flex-direction:column}
-  .opbottom span:first-child{margin-left:0}
+  .opbottom div span[id]:first-child{margin-left:0}
+  .languages{gap:2px}
+  .opstats>div:last-child b{font-size:clamp(16px,4.4vw,27px);white-space:nowrap}
+  .opstats>div{min-width:0;overflow-wrap:anywhere}
+  .statement dd{white-space:nowrap}
+  .statement .row{flex-wrap:wrap}
   .opbutton{gap:12px;padding:14px 15px;font-size:15px}
   .opstats{padding:27px 2%}
   .opstats>div{font-size:12px;line-height:1.3}
