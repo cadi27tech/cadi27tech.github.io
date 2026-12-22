@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Adrian Capraru - 3-Minute Intro &amp; Systems Walkthrough</title>
+  <meta property="og:title" content="Adrian Capraru - 3-Minute Intro &amp; Systems Walkthrough" />
+  <meta property="og:description" content="Director of AI &amp; Business Automation, former FinTech COO, Founder of 3Descu. Real production systems, metrics, press, and offline AI." />
+  <meta property="og:type" content="video.other" />
+  <meta property="og:image" content="https://adriancapraru.com/intro/poster.jpg" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #081224;
+      --surface: #0f1c33;
+      --border: #203354;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --teal: #14b8a6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #102345 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 28px 18px 48px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 22px;
+      max-width: 680px;
+    }
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+    }
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .chap {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      text-align: left;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      font: inherit;
+    }
+    .chap:hover {
+      border-color: var(--teal);
+      background: rgba(20,184,166,0.08);
+    }
+    .chap span {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .chap strong { font-size: 13px; font-weight: 600; display: block; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color .15s, transform .1s;
+    }
+    .btn:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #081224;
+    }
+    .btn-primary:hover { border-color: #fb923c; background: #fb923c; }
+    .foot {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .foot a { color: var(--teal); text-decoration: none; }
+    .foot a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Executive Walkthrough - 3 min 10 sec</div>
+    <h1>Adrian Capraru</h1>
+    <p class="sub">Director of AI &amp; Business Automation, former EU-licensed FinTech COO, and Founder of 3Descu. Real production systems, verified metrics, press, and offline private AI.</p>
+
+    <div class="player-card">
+      <video id="introVideo" controls playsinline preload="metadata" poster="poster.jpg">
+        <source src="adrian-capraru-intro.mp4" type="video/mp4" />
+        Your browser does not support HTML5 video. You can <a href="adrian-capraru-intro.mp4">download the video directly</a>.
+      </video>
+      <div class="chapters">
+        <button class="chap" type="button" onclick="seek(0)">
+          <span>0:00</span><strong>Track Record &amp; Certifications</strong>
+        </button>
+        <button class="chap" type="button" onclick="seek(36.3)">
+          <span>0:36</span><strong>FinTech COO &amp; EU Licence</strong>
+        </button>
+        <button class="chap" type="button" onclick="seek(92.3)">
+          <span>1:32</span><strong>Live 3Descu Quote System</strong>
+        </button>
+        <button class="chap" type="button" onclick="seek(106.5)">
+          <span>1:46</span><strong>AI Drafts, Ops &amp; Results</strong>
+        </button>
+        <button class="chap" type="button" onclick="seek(156.1)">
+          <span>2:36</span><strong>Live n8n WhatsApp AI Agent</strong>
+        </button>
+        <button class="chap" type="button" onclick="seek(170.8)">
+          <span>2:51</span><strong>Private Offline AI (10K+ Docs)</strong>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="/cv.pdf" target="_blank" rel="noopener">View / Download CV</a>
+      <a class="btn" href="/">Full Portfolio</a>
+      <a class="btn" href="/press/">Press Coverage</a>
+      <a class="btn" href="adrian-capraru-intro.mp4" download>Download MP4</a>
+      <a class="btn" href="https://linkedin.com/in/adriancapraru27" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+
+    <div class="foot">
+      <span>Bucharest, Romania (EU citizen, EET / UTC+2) - Available immediately</span>
+      <a href="mailto:hello@adriancapraru.com">hello@adriancapraru.com</a>
+    </div>
+  </div>
+  <script>
+    function seek(sec) {
+      const v = document.getElementById('introVideo');
+      v.currentTime = sec;
+      v.play().catch(() => {});
+    }
+  </script>
+</body>
+</html>
